@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from app.database import (
@@ -7,24 +6,17 @@ from app.database import (
     test_connection
 )
 
-from app.policy_engine import (
-    load_policy_config,
-    calculate_commission,
-    validate_commission
-)
+from app.policy_engine import load_policy_config
+from app.case_resolver import resolve_commission_case
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-POLICY_FILE = (
-    BASE_DIR / "policies" / "commission_policy.md"
-)
+POLICY_FILE = BASE_DIR / "policies" / "commission_policy.md"
 
 
 def load_policy_evidence():
-    """
-    Load the readable commission policy document.
-    """
+    """Load the readable commission policy document."""
 
     if not POLICY_FILE.exists():
         raise FileNotFoundError(
@@ -35,9 +27,7 @@ def load_policy_evidence():
 
 
 def identify_employee(question):
-    """
-    Find employee name from the database.
-    """
+    """Find an employee name from the database."""
 
     employee_names = get_employee_names()
 
@@ -49,9 +39,7 @@ def identify_employee(question):
 
 
 def identify_month(question):
-    """
-    Identify the month mentioned by the user.
-    """
+    """Identify the month mentioned in the question."""
 
     months = [
         "January", "February", "March",
@@ -68,10 +56,7 @@ def identify_month(question):
 
 
 def identify_year(question):
-    """
-    Identify year from question.
-    Defaults to 2026.
-    """
+    """Identify the year. Defaults to 2026."""
 
     for year in range(2020, 2031):
         if str(year) in question:
@@ -80,10 +65,63 @@ def identify_year(question):
     return 2026
 
 
+def display_case_result(result):
+    """Display the resolved commission case."""
+
+    print("\n" + "=" * 60)
+    print("          COMPENSATION CASE RESOLVER")
+    print("=" * 60)
+
+    print(f"\nEmployee: {result['employee_name']}")
+    print(
+        f"Month: {result['commission_month']} "
+        f"{result['commission_year']}"
+    )
+
+    print("\nFINANCIAL DETAILS")
+    print("-" * 60)
+
+    print(f"Sales Amount: Rs. {result['sales_amount']:,.2f}")
+    print(
+        f"Recorded Commission: "
+        f"Rs. {result['recorded_commission']:,.2f}"
+    )
+    print(
+        f"Expected Commission: "
+        f"Rs. {result['expected_commission']:,.2f}"
+    )
+    print(
+        f"Applied Commission Rate: "
+        f"{result['commission_rate'] * 100}%"
+    )
+
+    print("\nPOLICY VALIDATION")
+    print("-" * 60)
+
+    print(f"Policy Version: {result['policy_version']}")
+    print(
+        f"Minimum Sales Requirement: "
+        f"Rs. {int(result['minimum_sales']):,}"
+    )
+    print(f"Eligibility: {result['eligibility']}")
+    print(f"Reason: {result['reason']}")
+
+    print("\nCOMMISSION VALIDATION")
+    print("-" * 60)
+
+    print(f"Result: {result['validation']}")
+    print(f"Difference: Rs. {result['difference']:,.2f}")
+    print(f"Action: {result['action']}")
+
+    print("\nPOLICY EVIDENCE")
+    print("-" * 60)
+    print(load_policy_evidence())
+
+    print("\n" + "=" * 60)
+
+
 def process_question(question):
-    """
-    Retrieve employee record and resolve commission case.
-    """
+    """Retrieve data and resolve the employee's case."""
 
     employee = identify_employee(question)
     month = identify_month(question)
@@ -97,11 +135,7 @@ def process_question(question):
         print("\nPlease mention a valid commission month.")
         return
 
-    record = get_commission_record(
-        employee,
-        month,
-        year
-    )
+    record = get_commission_record(employee, month, year)
 
     if record is None:
         print(
@@ -110,104 +144,11 @@ def process_question(question):
         )
         return
 
-    # Load policy configuration
     policy = load_policy_config()
 
-    # Retrieve employee financial information
-    sales_amount = record["sales_amount"]
-    recorded_commission = record["recorded_commission"]
+    result = resolve_commission_case(record, policy)
 
-    # Calculate expected commission
-    calculation = calculate_commission(
-        sales_amount,
-        policy
-    )
-
-    expected_commission = calculation[
-        "expected_commission"
-    ]
-
-    # Validate commission
-    validation_result = validate_commission(
-        expected_commission,
-        recorded_commission
-    )
-
-    # Display case result
-    print("\n" + "=" * 60)
-    print("          COMPENSATION CASE RESOLVER")
-    print("=" * 60)
-
-    print(f"\nEmployee: {record['employee_name']}")
-
-    print(
-        f"Month: {record['commission_month']} "
-        f"{record['commission_year']}"
-    )
-
-    print("\nFINANCIAL DETAILS")
-    print("-" * 60)
-
-    print(f"Sales Amount: Rs. {sales_amount:,.2f}")
-
-    print(
-        f"Recorded Commission: "
-        f"Rs. {recorded_commission:,.2f}"
-    )
-
-    print(
-        f"Expected Commission: "
-        f"Rs. {expected_commission:,.2f}"
-    )
-
-    print(
-        f"Applied Commission Rate: "
-        f"{calculation['commission_rate'] * 100}%"
-    )
-
-    print("\nPOLICY VALIDATION")
-    print("-" * 60)
-
-    print(f"Policy Version: {policy['policy_version']}")
-
-    print(
-        f"Minimum Sales Requirement: Rs. "
-        f"{int(DecimalValue(policy['eligibility']['minimum_monthly_sales'])):,.2f}"
-    )
-
-    print(f"Eligibility: {calculation['eligibility']}")
-
-    print(f"Reason: {calculation['reason']}")
-
-    print("\nCOMMISSION VALIDATION")
-    print("-" * 60)
-
-    print(f"Result: {validation_result['validation']}")
-
-    if validation_result["difference"] != 0:
-        print(
-            f"Difference: Rs. "
-            f"{validation_result['difference']:,.2f}"
-        )
-
-    print(f"Action: {validation_result['action']}")
-
-    print("\nPOLICY EVIDENCE")
-    print("-" * 60)
-
-    print(load_policy_evidence())
-
-    print("\n" + "=" * 60)
-
-
-def DecimalValue(value):
-    """
-    Convert policy values to a number for display.
-    """
-
-    from decimal import Decimal
-
-    return Decimal(str(value))
+    display_case_result(result)
 
 
 def main():
@@ -215,22 +156,17 @@ def main():
 
     try:
         test_connection()
-
         print("\nPostgreSQL connection successful.")
 
-        print(
-            f"\nActive policy: "
-            f"{load_policy_config()['policy_version']}"
-        )
+        policy = load_policy_config()
+        print(f"Active policy: {policy['policy_version']}")
 
         print(
             "\nExample question:\n"
             "Why did Kiran get 0 commission in December?"
         )
 
-        question = input(
-            "\nEnter your question: "
-        ).strip()
+        question = input("\nEnter your question: ").strip()
 
         if not question:
             print("\nPlease enter a question.")
