@@ -1,7 +1,7 @@
 
 # Commission Policy
 
-Policy Version: 1.0
+Policy Version: 2.0
 
 Effective Period: December 2026
 
@@ -12,7 +12,7 @@ Effective Period: December 2026
 
 ## Commission Rates
 
-- Sales from Rs. 100000 up to Rs. 150000:
+- Sales from Rs. 100000 up to and including Rs. 150000:
   10% commission.
 - Sales above Rs. 150000:
   12% commission.
@@ -21,3 +21,4 @@ Effective Period: December 2026
 
 - Commission must be validated against sales records.
 - Any discrepancy requires human compensation analyst review.
+- Commission calculations must follow the active policy configuration.

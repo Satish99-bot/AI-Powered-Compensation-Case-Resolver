@@ -1,0 +1,23 @@
+
+{
+  "policy_name": "Sales Commission Policy",
+  "policy_version": "2.0",
+  "effective_period": "December 2026",
+  "eligibility": {
+    "minimum_monthly_sales": "100000"
+  },
+  "commission_rates": {
+    "standard": {
+      "maximum_sales_inclusive": "150000",
+      "rate": "0.10"
+    },
+    "high": {
+      "minimum_sales_exclusive": "150000",
+      "rate": "0.12"
+    }
+  },
+  "approval_rules": [
+    "Commission must be validated against sales records.",
+    "Any discrepancy requires human compensation analyst review."
+  ]
+}

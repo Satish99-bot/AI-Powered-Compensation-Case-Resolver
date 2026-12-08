@@ -1,78 +1,58 @@
 
 from pathlib import Path
-from decimal import Decimal
 
-# ==========================================
-# 1. PROJECT CONFIGURATION
-# ==========================================
+from app.database import (
+    get_employee_names,
+    get_commission_record,
+    test_connection
+)
 
-PROJECT_DIR = Path(__file__).resolve().parent.parent
-
-POLICY_FILE = PROJECT_DIR / "policies" / "commission_policy.md"
-
-
-# ==========================================
-# 2. SAMPLE EMPLOYEE DATABASE
-# ==========================================
-
-employees = {
-    "Kiran": {
-        "December": {
-            "sales": Decimal("80000"),
-            "recorded_commission": Decimal("0")
-        }
-    },
-
-    "Rahul": {
-        "December": {
-            "sales": Decimal("120000"),
-            "recorded_commission": Decimal("12000")
-        }
-    },
-
-    "Priya": {
-        "December": {
-            "sales": Decimal("200000"),
-            "recorded_commission": Decimal("24000")
-        }
-    }
-}
+from app.policy_engine import (
+    load_policy_config,
+    calculate_commission,
+    validate_commission
+)
 
 
-# ==========================================
-# 3. READ COMMISSION POLICY
-# ==========================================
+BASE_DIR = Path(__file__).resolve().parent.parent
 
-def read_policy():
+POLICY_FILE = (
+    BASE_DIR / "policies" / "commission_policy.md"
+)
+
+
+def load_policy_evidence():
+    """
+    Load the readable commission policy document.
+    """
 
     if not POLICY_FILE.exists():
         raise FileNotFoundError(
-            f"Policy file not found: {POLICY_FILE}"
+            f"Policy evidence not found: {POLICY_FILE}"
         )
 
-    with open(POLICY_FILE, "r", encoding="utf-8") as file:
-        policy = file.read()
-
-    return policy
+    return POLICY_FILE.read_text(encoding="utf-8")
 
 
-# ==========================================
-# 4. UNDERSTAND USER QUESTION
-# ==========================================
+def identify_employee(question):
+    """
+    Find employee name from the database.
+    """
 
-def understand_question(question):
+    employee_names = get_employee_names()
 
-    employee_name = None
-    month_name = None
+    for employee in employee_names:
+        if employee.lower() in question.lower():
+            return employee
 
-    # Find employee name
-    for name in employees:
+    return None
 
-        if name.lower() in question.lower():
-            employee_name = name
-            break
 
-    # Find month
+def identify_month(question):
+    """
+    Identify the month mentioned by the user.
+    """
+
     months = [
         "January", "February", "March",
         "April", "May", "June",
@@ -81,177 +61,187 @@ def understand_question(question):
     ]
 
     for month in months:
-
         if month.lower() in question.lower():
-            month_name = month
-            break
+            return month
 
-    return employee_name, month_name
-
-
-# ==========================================
-# 5. RETRIEVE EMPLOYEE RECORD
-# ==========================================
-
-def get_employee_record(employee_name, month_name):
-
-    if employee_name not in employees:
-        raise ValueError("Employee not found.")
-
-    employee_data = employees[employee_name]
-
-    if month_name not in employee_data:
-        raise ValueError("No sales record found for this month.")
-
-    return employee_data[month_name]
+    return None
 
 
-# ==========================================
-# 6. CALCULATE COMMISSION
-# ==========================================
+def identify_year(question):
+    """
+    Identify year from question.
+    Defaults to 2026.
+    """
 
-def calculate_commission(sales):
+    for year in range(2020, 2031):
+        if str(year) in question:
+            return year
 
-    minimum_sales = Decimal("100000")
-    middle_limit = Decimal("150000")
-
-    if sales < minimum_sales:
-        return Decimal("0")
-
-    elif sales <= middle_limit:
-        return sales * Decimal("0.10")
-
-    else:
-        return sales * Decimal("0.12")
+    return 2026
 
 
-# ==========================================
-# 7. GENERATE CASE EXPLANATION
-# ==========================================
+def process_question(question):
+    """
+    Retrieve employee record and resolve commission case.
+    """
 
-def generate_explanation(
-    employee_name,
-    month_name,
-    record,
-    expected_commission,
-    policy
-):
+    employee = identify_employee(question)
+    month = identify_month(question)
+    year = identify_year(question)
 
-    sales = record["sales"]
-    recorded = record["recorded_commission"]
-
-    minimum_sales = Decimal("100000")
-
-    print("\n" + "=" * 55)
-    print("       COMPENSATION CASE RESOLVER")
-    print("=" * 55)
-
-    print(f"\nEmployee: {employee_name}")
-    print(f"Month: {month_name}")
-
-    print(f"\nSales Amount: Rs. {sales:,.2f}")
-    print(f"Recorded Commission: Rs. {recorded:,.2f}")
-    print(f"Expected Commission: Rs. {expected_commission:,.2f}")
-
-    if sales < minimum_sales:
-
-        shortfall = minimum_sales - sales
-
-        print("\nCASE RESULT: NOT ELIGIBLE")
-
-        print(
-            f"\nReason: Sales are below the minimum "
-            f"requirement of Rs. {minimum_sales:,.2f}."
-        )
-
-        print(f"Sales Shortfall: Rs. {shortfall:,.2f}")
-
-    else:
-
-        print("\nCASE RESULT: ELIGIBLE")
-
-        print(
-            "\nReason: Employee achieved the "
-            "minimum monthly sales requirement."
-        )
-
-    if recorded != expected_commission:
-
-        print("\nWARNING: COMMISSION DISCREPANCY DETECTED")
-
-        print(
-            "The recorded commission does not match "
-            "the calculated commission."
-        )
-
-        print("Human compensation analyst review required.")
-
-    else:
-
-        print("\nVALIDATION: COMMISSION MATCHES")
-
-    print("\nPOLICY EVIDENCE")
-    print("-" * 55)
-
-    print(policy)
-
-    print("=" * 55)
-
-
-# ==========================================
-# 8. MAIN APPLICATION
-# ==========================================
-
-def main():
-
-    print("\nWelcome to Compensation Case Resolver")
-
-    print("\nExample question:")
-    print("Why did Kiran get 0 commission in December?")
-
-    question = input("\nEnter your question: ").strip()
-
-    if not question:
-        print("Please enter a valid question.")
+    if employee is None:
+        print("\nEmployee not found in the database.")
         return
 
+    if month is None:
+        print("\nPlease mention a valid commission month.")
+        return
+
+    record = get_commission_record(
+        employee,
+        month,
+        year
+    )
+
+    if record is None:
+        print(
+            f"\nNo commission record found for "
+            f"{employee} in {month} {year}."
+        )
+        return
+
+    # Load policy configuration
+    policy = load_policy_config()
+
+    # Retrieve employee financial information
+    sales_amount = record["sales_amount"]
+    recorded_commission = record["recorded_commission"]
+
+    # Calculate expected commission
+    calculation = calculate_commission(
+        sales_amount,
+        policy
+    )
+
+    expected_commission = calculation[
+        "expected_commission"
+    ]
+
+    # Validate commission
+    validation_result = validate_commission(
+        expected_commission,
+        recorded_commission
+    )
+
+    # Display case result
+    print("\n" + "=" * 60)
+    print("          COMPENSATION CASE RESOLVER")
+    print("=" * 60)
+
+    print(f"\nEmployee: {record['employee_name']}")
+
+    print(
+        f"Month: {record['commission_month']} "
+        f"{record['commission_year']}"
+    )
+
+    print("\nFINANCIAL DETAILS")
+    print("-" * 60)
+
+    print(f"Sales Amount: Rs. {sales_amount:,.2f}")
+
+    print(
+        f"Recorded Commission: "
+        f"Rs. {recorded_commission:,.2f}"
+    )
+
+    print(
+        f"Expected Commission: "
+        f"Rs. {expected_commission:,.2f}"
+    )
+
+    print(
+        f"Applied Commission Rate: "
+        f"{calculation['commission_rate'] * 100}%"
+    )
+
+    print("\nPOLICY VALIDATION")
+    print("-" * 60)
+
+    print(f"Policy Version: {policy['policy_version']}")
+
+    print(
+        f"Minimum Sales Requirement: Rs. "
+        f"{int(DecimalValue(policy['eligibility']['minimum_monthly_sales'])):,.2f}"
+    )
+
+    print(f"Eligibility: {calculation['eligibility']}")
+
+    print(f"Reason: {calculation['reason']}")
+
+    print("\nCOMMISSION VALIDATION")
+    print("-" * 60)
+
+    print(f"Result: {validation_result['validation']}")
+
+    if validation_result["difference"] != 0:
+        print(
+            f"Difference: Rs. "
+            f"{validation_result['difference']:,.2f}"
+        )
+
+    print(f"Action: {validation_result['action']}")
+
+    print("\nPOLICY EVIDENCE")
+    print("-" * 60)
+
+    print(load_policy_evidence())
+
+    print("\n" + "=" * 60)
+
+
+def DecimalValue(value):
+    """
+    Convert policy values to a number for display.
+    """
+
+    from decimal import Decimal
+
+    return Decimal(str(value))
+
+
+def main():
+    print("\nWelcome to Compensation Case Resolver")
+
     try:
+        test_connection()
 
-        # Step 1: Read policy
-        policy = read_policy()
+        print("\nPostgreSQL connection successful.")
 
-        # Step 2: Understand question
-        employee_name, month_name = understand_question(question)
-
-        if not employee_name:
-            raise ValueError("Could not identify the employee.")
-
-        if not month_name:
-            raise ValueError("Could not identify the month.")
-
-        # Step 3: Retrieve employee record
-        record = get_employee_record(
-            employee_name,
-            month_name
+        print(
+            f"\nActive policy: "
+            f"{load_policy_config()['policy_version']}"
         )
 
-        # Step 4: Calculate commission
-        expected_commission = calculate_commission(
-            record["sales"]
+        print(
+            "\nExample question:\n"
+            "Why did Kiran get 0 commission in December?"
         )
 
-        # Step 5: Generate explanation
-        generate_explanation(
-            employee_name,
-            month_name,
-            record,
-            expected_commission,
-            policy
-        )
+        question = input(
+            "\nEnter your question: "
+        ).strip()
 
-    except (ValueError, FileNotFoundError) as error:
+        if not question:
+            print("\nPlease enter a question.")
+            return
 
-        print(f"\nUnable to resolve case: {error}")
+        process_question(question)
+
+    except Exception as error:
+        print("\nAPPLICATION ERROR")
+        print("-" * 40)
+        print(error)
 
 
 if __name__ == "__main__":
