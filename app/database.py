@@ -96,3 +96,150 @@ def test_connection():
             result = cursor.fetchone()
 
     return result[0]
+
+
+def create_review_case(
+    commission_record_id,
+    policy_version,
+    expected_commission,
+    recorded_commission,
+    difference
+):
+    """
+    Create a pending human-review case.
+    Avoid duplicate cases for the same record and policy.
+    """
+
+    query = """
+        INSERT INTO review_cases (
+            commission_record_id,
+            policy_version,
+            expected_commission,
+            recorded_commission,
+            difference
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        ON CONFLICT (commission_record_id, policy_version)
+        DO NOTHING
+        RETURNING id;
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                query,
+                (
+                    commission_record_id,
+                    policy_version,
+                    expected_commission,
+                    recorded_commission,
+                    difference
+                )
+            )
+
+            result = cursor.fetchone()
+
+            if result:
+                return result[0]
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM review_cases
+                WHERE commission_record_id = %s
+                  AND policy_version = %s;
+                """,
+                (commission_record_id, policy_version)
+            )
+
+            existing = cursor.fetchone()
+
+            return existing[0] if existing else None
+
+
+def get_review_cases(status=None):
+    """
+    Retrieve review cases, optionally filtered by status.
+    """
+
+    query = """
+        SELECT *
+        FROM review_cases
+    """
+
+    parameters = ()
+
+    if status:
+        query += " WHERE status = %s"
+        parameters = (status.upper(),)
+
+    query += " ORDER BY created_at DESC"
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, parameters)
+            rows = cursor.fetchall()
+
+    columns = [
+        "id",
+        "commission_record_id",
+        "policy_version",
+        "expected_commission",
+        "recorded_commission",
+        "difference",
+        "status",
+        "reviewer_name",
+        "reviewer_comment",
+        "created_at",
+        "reviewed_at"
+    ]
+
+    return [
+        dict(zip(columns, row))
+        for row in rows
+    ]
+
+
+def update_review_case(
+    review_id,
+    decision,
+    reviewer_name,
+    reviewer_comment
+):
+    """
+    Approve or reject a pending review case.
+    """
+
+    decision = decision.upper()
+
+    if decision not in ("APPROVED", "REJECTED"):
+        raise ValueError("Decision must be APPROVED or REJECTED.")
+
+    query = """
+        UPDATE review_cases
+        SET
+            status = %s,
+            reviewer_name = %s,
+            reviewer_comment = %s,
+            reviewed_at = CURRENT_TIMESTAMP
+        WHERE id = %s
+          AND status = 'PENDING'
+        RETURNING id;
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                query,
+                (
+                    decision,
+                    reviewer_name,
+                    reviewer_comment,
+                    review_id
+                )
+            )
+
+            result = cursor.fetchone()
+
+    return result[0] if result else None
+

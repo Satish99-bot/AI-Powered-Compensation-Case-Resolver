@@ -300,3 +300,26 @@ python -m pytest -v
 
 Developed as a portfolio project demonstrating Python backend development, database integration, RAG, local LLM integration, workflow orchestration, and REST API development.
 
+## Human-in-the-Loop Review
+
+The application automatically creates a pending review case when a commission discrepancy is detected.
+
+Review API endpoints:
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/reviews` | List all review cases |
+| GET | `/reviews?status=PENDING` | List pending cases |
+| GET | `/reviews?status=APPROVED` | List approved cases |
+| GET | `/reviews?status=REJECTED` | List rejected cases |
+| POST | `/reviews/{review_id}/decision` | Approve or reject a case |
+
+Example decision request:
+
+{
+  "decision": "APPROVED",
+  "reviewer_name": "Test Reviewer",
+  "reviewer_comment": "Commission discrepancy verified."
+}
+
+Approval records the review decision. It does not automatically change the original commission record.

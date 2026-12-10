@@ -1,16 +1,18 @@
 
-from fastapi import (
-    FastAPI,
-    HTTPException,
-    Request
-)
+from datetime import datetime
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.database import (
     get_commission_record,
-    test_connection
+    test_connection,
+    create_review_case,
+    get_review_cases,
+    update_review_case
 )
 from app.policy_engine import load_policy_config
 from app.graph.workflow import run_compensation_workflow
@@ -18,28 +20,22 @@ from app.graph.workflow import run_compensation_workflow
 
 app = FastAPI(
     title="AI-Powered Compensation Case Resolver",
-    description="""
-    An AI-powered sales commission resolution system.
-
-    Features:
-    - PostgreSQL commission record retrieval
-    - Policy-based commission calculation
-    - RAG-based policy retrieval
-    - Local Ollama LLM explanations
-    - LangGraph workflow orchestration
-    - Automated commission discrepancy detection
-    """,
-    version="1.0.0"
+    description=(
+        "An AI-powered commission resolution and human-review system. "
+        "It validates commissions, retrieves policies, generates AI "
+        "explanations and supports human approval of discrepancies."
+    ),
+    version="2.0.0"
 )
 
 
-# Request model
+# ---------------- REQUEST MODELS ----------------
+
 class CompensationRequest(BaseModel):
     question: str = Field(
         min_length=5,
         max_length=500,
-        description="Employee commission question",
-        examples=["Why did Kiran get 0 commission in December?"]
+        description="Employee commission question"
     )
 
     @field_validator("question")
@@ -53,7 +49,41 @@ class CompensationRequest(BaseModel):
         return value
 
 
-# Success response model
+class ReviewDecisionRequest(BaseModel):
+    decision: Literal["APPROVED", "REJECTED"] = Field(
+        description="Human review decision"
+    )
+
+    reviewer_name: str = Field(
+        min_length=1,
+        max_length=100,
+        description="Name of the reviewer"
+    )
+
+    reviewer_comment: str | None = Field(
+        default=None,
+        max_length=1000,
+        description="Reviewer's explanation or comments"
+    )
+
+    @field_validator("reviewer_name")
+    @classmethod
+    def validate_reviewer_name(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Reviewer name cannot be empty.")
+
+        return value
+
+    @field_validator("reviewer_comment")
+    @classmethod
+    def clean_reviewer_comment(cls, value):
+        return value.strip() if value else None
+
+
+# ---------------- RESPONSE MODELS ----------------
+
 class CompensationResponse(BaseModel):
     status: str
     employee: str
@@ -69,17 +99,39 @@ class CompensationResponse(BaseModel):
     action: str
     policy_version: str
     ai_explanation: str
+    review_case_id: int | None = None
 
 
-# Standard error response model
 class ErrorResponse(BaseModel):
     status: str
     message: str
 
 
-# Handle HTTP errors consistently
+class ReviewCaseResponse(BaseModel):
+    id: int
+    commission_record_id: int
+    policy_version: str
+    expected_commission: str
+    recorded_commission: str
+    difference: str
+    status: Literal["PENDING", "APPROVED", "REJECTED"]
+    reviewer_name: str | None
+    reviewer_comment: str | None
+    created_at: datetime
+    reviewed_at: datetime | None
+
+
+class ReviewDecisionResponse(BaseModel):
+    status: str
+    review_case_id: int
+    decision: str
+    reviewer_name: str
+
+
+# ---------------- ERROR HANDLERS ----------------
+
 @app.exception_handler(HTTPException)
-async def http_error_handler(request: Request, exc: HTTPException):
+async def http_error_handler(request, exc):
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -89,12 +141,8 @@ async def http_error_handler(request: Request, exc: HTTPException):
     )
 
 
-# Handle invalid request data consistently
 @app.exception_handler(RequestValidationError)
-async def validation_error_handler(
-    request: Request,
-    exc: RequestValidationError
-):
+async def validation_error_handler(request, exc):
     return JSONResponse(
         status_code=422,
         content={
@@ -102,7 +150,9 @@ async def validation_error_handler(
             "message": "Request validation failed.",
             "details": [
                 {
-                    "field": ".".join(str(item) for item in error["loc"]),
+                    "field": ".".join(
+                        str(item) for item in error["loc"]
+                    ),
                     "message": error["msg"]
                 }
                 for error in exc.errors()
@@ -111,11 +161,9 @@ async def validation_error_handler(
     )
 
 
-@app.get(
-    "/",
-    tags=["General"],
-    summary="API welcome endpoint"
-)
+# ---------------- GENERAL ENDPOINTS ----------------
+
+@app.get("/", tags=["General"])
 def home():
     return {
         "message": "Compensation Case Resolver API is running",
@@ -123,16 +171,10 @@ def home():
     }
 
 
-@app.get(
-    "/health",
-    tags=["General"],
-    summary="Check application and database health"
-)
+@app.get("/health", tags=["General"])
 def health_check():
     try:
-        database_connected = test_connection()
-
-        if not database_connected:
+        if not test_connection():
             raise HTTPException(
                 status_code=503,
                 detail="Database connection failed"
@@ -153,21 +195,19 @@ def health_check():
         )
 
 
+# ---------------- COMMISSION RESOLUTION ----------------
+
 @app.post(
     "/resolve",
     response_model=CompensationResponse,
     responses={
         400: {"model": ErrorResponse},
         404: {"model": ErrorResponse},
-        422: {"description": "Invalid request data"},
+        422: {"description": "Invalid request"},
         500: {"model": ErrorResponse}
     },
     tags=["Commission Resolution"],
-    summary="Resolve an employee commission question",
-    description=(
-        "Retrieves commission records, validates the policy, "
-        "runs the LangGraph workflow and generates an AI explanation."
-    )
+    summary="Resolve an employee commission question"
 )
 def resolve_compensation(request: CompensationRequest):
 
@@ -218,6 +258,18 @@ def resolve_compensation(request: CompensationRequest):
         case_result = workflow_result["case_result"]
         explanation = workflow_result["explanation"]
 
+        # Automatically create a review case for discrepancies.
+        review_case_id = None
+
+        if case_result["difference"] != 0:
+            review_case_id = create_review_case(
+                commission_record_id=record["id"],
+                policy_version=case_result["policy_version"],
+                expected_commission=case_result["expected_commission"],
+                recorded_commission=case_result["recorded_commission"],
+                difference=case_result["difference"]
+            )
+
         return {
             "status": "success",
             "employee": case_result["employee_name"],
@@ -238,7 +290,8 @@ def resolve_compensation(request: CompensationRequest):
             "difference": str(case_result["difference"]),
             "action": case_result["action"],
             "policy_version": case_result["policy_version"],
-            "ai_explanation": explanation
+            "ai_explanation": explanation,
+            "review_case_id": review_case_id
         }
 
     except HTTPException:
@@ -248,4 +301,92 @@ def resolve_compensation(request: CompensationRequest):
         raise HTTPException(
             status_code=500,
             detail="Could not resolve commission case. Please try again."
+        )
+
+
+# ---------------- REVIEW CASE ENDPOINTS ----------------
+
+def format_review_case(case):
+    """Convert database numeric values into API-friendly strings."""
+
+    result = dict(case)
+
+    for field in (
+        "expected_commission",
+        "recorded_commission",
+        "difference"
+    ):
+        result[field] = str(result[field])
+
+    return result
+
+
+@app.get(
+    "/reviews",
+    response_model=list[ReviewCaseResponse],
+    tags=["Human Review"],
+    summary="List commission review cases"
+)
+def list_review_cases(
+    status: Literal["PENDING", "APPROVED", "REJECTED"] | None = None
+):
+    try:
+        cases = get_review_cases(status)
+
+        return [
+            format_review_case(case)
+            for case in cases
+        ]
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Could not retrieve review cases."
+        )
+
+
+@app.post(
+    "/reviews/{review_id}/decision",
+    response_model=ReviewDecisionResponse,
+    responses={
+        404: {"model": ErrorResponse},
+        422: {"description": "Invalid review decision request"}
+    },
+    tags=["Human Review"],
+    summary="Approve or reject a commission review case"
+)
+def decide_review_case(
+    review_id: int,
+    request: ReviewDecisionRequest
+):
+    try:
+        updated_id = update_review_case(
+            review_id=review_id,
+            decision=request.decision,
+            reviewer_name=request.reviewer_name,
+            reviewer_comment=request.reviewer_comment
+        )
+
+        if updated_id is None:
+            raise HTTPException(
+                status_code=404,
+                detail=(
+                    "Review case not found or it has already been reviewed."
+                )
+            )
+
+        return {
+            "status": "success",
+            "review_case_id": updated_id,
+            "decision": request.decision,
+            "reviewer_name": request.reviewer_name
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Could not update the review case."
         )
