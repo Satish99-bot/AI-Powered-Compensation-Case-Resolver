@@ -87,3 +87,18 @@ def test_resolve_kiran(monkeypatch):
     assert response.status_code == 200
     assert response.json()["employee"] == "Kiran"
     assert response.json()["expected_commission"] == "0"
+
+def test_resolve_short_question():
+    response = client.post(
+        "/resolve",
+        json={"question": "Hi"}
+    )
+    assert response.status_code == 422
+
+
+def test_resolve_whitespace_question():
+    response = client.post(
+        "/resolve",
+        json={"question": "     "}
+    )
+    assert response.status_code == 422

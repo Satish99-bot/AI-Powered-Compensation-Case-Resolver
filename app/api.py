@@ -1,6 +1,12 @@
 
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Request
+)
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, field_validator
 
 from app.database import (
     get_commission_record,
@@ -12,22 +18,104 @@ from app.graph.workflow import run_compensation_workflow
 
 app = FastAPI(
     title="AI-Powered Compensation Case Resolver",
-    description=(
-        "An AI-powered API for resolving "
-        "sales commission questions."
-    ),
+    description="""
+    An AI-powered sales commission resolution system.
+
+    Features:
+    - PostgreSQL commission record retrieval
+    - Policy-based commission calculation
+    - RAG-based policy retrieval
+    - Local Ollama LLM explanations
+    - LangGraph workflow orchestration
+    - Automated commission discrepancy detection
+    """,
     version="1.0.0"
 )
 
 
+# Request model
 class CompensationRequest(BaseModel):
     question: str = Field(
         min_length=5,
-        description="Employee commission question"
+        max_length=500,
+        description="Employee commission question",
+        examples=["Why did Kiran get 0 commission in December?"]
+    )
+
+    @field_validator("question")
+    @classmethod
+    def validate_question(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Question cannot be empty.")
+
+        return value
+
+
+# Success response model
+class CompensationResponse(BaseModel):
+    status: str
+    employee: str
+    month: str
+    year: int
+    sales_amount: str
+    recorded_commission: str
+    expected_commission: str
+    commission_rate: str
+    eligibility: str
+    validation: str
+    difference: str
+    action: str
+    policy_version: str
+    ai_explanation: str
+
+
+# Standard error response model
+class ErrorResponse(BaseModel):
+    status: str
+    message: str
+
+
+# Handle HTTP errors consistently
+@app.exception_handler(HTTPException)
+async def http_error_handler(request: Request, exc: HTTPException):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "status": "error",
+            "message": str(exc.detail)
+        }
     )
 
 
-@app.get("/")
+# Handle invalid request data consistently
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(
+    request: Request,
+    exc: RequestValidationError
+):
+    return JSONResponse(
+        status_code=422,
+        content={
+            "status": "error",
+            "message": "Request validation failed.",
+            "details": [
+                {
+                    "field": ".".join(str(item) for item in error["loc"]),
+                    "message": error["msg"]
+                }
+                for error in exc.errors()
+            ]
+        }
+    )
+
+
+@app.get(
+    "/",
+    tags=["General"],
+    summary="API welcome endpoint"
+)
 def home():
     return {
         "message": "Compensation Case Resolver API is running",
@@ -35,7 +123,11 @@ def home():
     }
 
 
-@app.get("/health")
+@app.get(
+    "/health",
+    tags=["General"],
+    summary="Check application and database health"
+)
 def health_check():
     try:
         database_connected = test_connection()
@@ -54,17 +146,32 @@ def health_check():
     except HTTPException:
         raise
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=503,
-            detail=f"Health check failed: {str(error)}"
+            detail="Health check failed"
         )
 
 
-@app.post("/resolve")
+@app.post(
+    "/resolve",
+    response_model=CompensationResponse,
+    responses={
+        400: {"model": ErrorResponse},
+        404: {"model": ErrorResponse},
+        422: {"description": "Invalid request data"},
+        500: {"model": ErrorResponse}
+    },
+    tags=["Commission Resolution"],
+    summary="Resolve an employee commission question",
+    description=(
+        "Retrieves commission records, validates the policy, "
+        "runs the LangGraph workflow and generates an AI explanation."
+    )
+)
 def resolve_compensation(request: CompensationRequest):
 
-    question = request.question.strip()
+    question = request.question
 
     try:
         from app.main import (
@@ -137,8 +244,8 @@ def resolve_compensation(request: CompensationRequest):
     except HTTPException:
         raise
 
-    except Exception as error:
+    except Exception:
         raise HTTPException(
             status_code=500,
-            detail=f"Could not resolve commission case: {str(error)}"
+            detail="Could not resolve commission case. Please try again."
         )
