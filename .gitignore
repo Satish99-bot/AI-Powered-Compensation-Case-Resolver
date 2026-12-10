@@ -21,3 +21,7 @@ Thumbs.db
 
 # Log files
 *.log
+
+
+# Local ChromaDB database
+data/chroma_db/

@@ -1,3 +1,4 @@
+
 from pathlib import Path
 
 from app.database import (
@@ -7,7 +8,7 @@ from app.database import (
 )
 
 from app.policy_engine import load_policy_config
-from app.case_resolver import resolve_commission_case
+from app.graph.workflow import run_compensation_workflow
 
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -120,9 +121,19 @@ def display_case_result(result):
     print("\n" + "=" * 60)
 
 
-def process_question(question):
-    """Retrieve data and resolve the employee's case."""
+def display_ai_explanation(explanation):
+    print("\nAI-GENERATED CASE EXPLANATION")
+    print("-" * 60)
 
+    if explanation:
+        print(explanation)
+    else:
+        print("AI explanation could not be generated.")
+
+    print("\n" + "=" * 60)
+
+
+def process_question(question):
     employee = identify_employee(question)
     month = identify_month(question)
     year = identify_year(question)
@@ -146,9 +157,18 @@ def process_question(question):
 
     policy = load_policy_config()
 
-    result = resolve_commission_case(record, policy)
+    print("\nStarting LangGraph compensation workflow...")
+
+    workflow_result = run_compensation_workflow(
+        record,
+        policy
+    )
+
+    result = workflow_result["case_result"]
+    explanation = workflow_result["explanation"]
 
     display_case_result(result)
+    display_ai_explanation(explanation)
 
 
 def main():
