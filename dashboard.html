@@ -1,812 +1,690 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Commission Review Dashboard</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fc">
+  <meta name="description" content="Commission operations dashboard for reviewing compensation exceptions and decisions.">
+  <title>Compensation Operations | Review Center</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
 
-    <style>
-        :root {
-            font-family: "Segoe UI", Arial, sans-serif;
-            color: #172033;
-            background: #f4f6fa;
-        }
+    :root {
+      color-scheme: light;
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-soft: #f8f9fd;
+      --surface-hover: #f1f4fb;
+      --ink: #17223b;
+      --muted: #77829a;
+      --muted-2: #9aa4b7;
+      --line: #e8ecf4;
+      --line-strong: #dce2ed;
+      --nav: #111a31;
+      --nav-muted: #aab4ca;
+      --primary: #5267df;
+      --primary-strong: #4055cd;
+      --primary-soft: #eef0ff;
+      --green: #17865b;
+      --green-soft: #e9f7f0;
+      --amber: #ad6d15;
+      --amber-soft: #fff5e3;
+      --red: #c34d59;
+      --red-soft: #fff0f1;
+      --shadow-sm: 0 4px 14px rgba(28, 43, 76, .045);
+      --shadow-md: 0 18px 50px rgba(28, 43, 76, .12);
+      --radius: 18px;
+    }
 
-        * {
-            box-sizing: border-box;
-        }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0c1221;
+      --surface: #151e31;
+      --surface-soft: #1a253a;
+      --surface-hover: #202d45;
+      --ink: #e9eefb;
+      --muted: #a0acc2;
+      --muted-2: #7f8ba4;
+      --line: #29354b;
+      --line-strong: #37445b;
+      --nav: #080e1b;
+      --nav-muted: #aab4ca;
+      --primary: #8795ff;
+      --primary-strong: #a4adff;
+      --primary-soft: #283155;
+      --green: #65d6a4;
+      --green-soft: #17382f;
+      --amber: #f0bd65;
+      --amber-soft: #3c3020;
+      --red: #ff8992;
+      --red-soft: #3e242c;
+      --shadow-sm: 0 4px 14px rgba(0, 0, 0, .15);
+      --shadow-md: 0 18px 50px rgba(0, 0, 0, .4);
+    }
 
-        body {
-            margin: 0;
-            padding: 28px;
-        }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { min-width: 320px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "DM Sans", "Segoe UI", sans-serif;
+      transition: background .25s ease, color .25s ease;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid rgba(82, 103, 223, .35); outline-offset: 2px; }
 
-        .container {
-            max-width: 1400px;
-            margin: auto;
-        }
+    .app-shell { min-height: 100vh; display: grid; grid-template-columns: 258px minmax(0, 1fr); }
+    .sidebar {
+      position: sticky; top: 0; height: 100vh; padding: 27px 18px 20px;
+      display: flex; flex-direction: column; color: #fff; background:
+        radial-gradient(circle at 0% 0%, rgba(92, 111, 231, .23), transparent 34%),
+        linear-gradient(165deg, #182542 0%, var(--nav) 70%);
+      overflow-y: auto; z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 10px 30px; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+      background: linear-gradient(145deg, #8492ff, #5267df); box-shadow: 0 8px 22px rgba(82, 103, 223, .35);
+    }
+    .brand-mark svg { width: 23px; height: 23px; }
+    .brand-name { font: 800 14px/1.2 Manrope, sans-serif; letter-spacing: .02em; }
+    .brand-caption { display: block; margin-top: 4px; color: #aab6d1; font-size: 10px; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-label { padding: 0 12px; margin: 9px 0 10px; color: #7483a2; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+    .nav-list { display: grid; gap: 6px; }
+    .nav-link {
+      width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 13px;
+      border: 1px solid transparent; border-radius: 12px; color: var(--nav-muted); background: transparent;
+      text-align: left; font-size: 13px; font-weight: 600; transition: .2s ease;
+    }
+    .nav-link svg { width: 18px; height: 18px; opacity: .9; flex: 0 0 auto; }
+    .nav-link:hover { color: #fff; background: rgba(255,255,255,.07); }
+    .nav-link.active { color: #fff; background: linear-gradient(100deg, rgba(99,117,231,.28), rgba(99,117,231,.10)); border-color: rgba(154,166,255,.18); box-shadow: inset 3px 0 #8492ff; }
+    .nav-count { margin-left: auto; min-width: 23px; padding: 3px 6px; border-radius: 20px; color: #fff; background: rgba(255,255,255,.12); font-size: 10px; text-align: center; }
+    .sidebar-spacer { flex: 1; min-height: 30px; }
+    .sidebar-note { margin: 16px 5px; padding: 14px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(255,255,255,.045); }
+    .sidebar-note strong { display: block; margin-bottom: 5px; font-size: 11px; }
+    .sidebar-note p { margin: 0; color: #9ca9c2; font-size: 10px; line-height: 1.6; }
+    .sidebar-user { display: flex; align-items: center; gap: 10px; padding: 15px 7px 2px; border-top: 1px solid rgba(255,255,255,.1); }
+    .avatar { width: 35px; height: 35px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; color: #fff; background: linear-gradient(145deg, #6579ec, #3549b5); font-size: 12px; font-weight: 700; }
+    .user-meta { min-width: 0; flex: 1; }
+    .user-name { overflow: hidden; color: #fff; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+    .user-role { margin-top: 4px; color: #9ca9c2; font-size: 10px; }
+    .logout-mini { border: 0; padding: 8px; border-radius: 9px; color: #c6cfe0; background: transparent; }
+    .logout-mini:hover { color: #fff; background: rgba(255,255,255,.1); }
+    .logout-mini svg { width: 17px; height: 17px; display: block; }
 
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 18px;
-            flex-wrap: wrap;
-            margin-bottom: 28px;
-        }
+    .main { min-width: 0; padding: 30px clamp(20px, 3.5vw, 52px) 28px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 30px; }
+    .breadcrumb { margin-bottom: 7px; color: var(--muted); font-size: 11px; }
+    .page-title { margin: 0; font: 800 clamp(23px, 2.3vw, 31px)/1.2 Manrope, sans-serif; letter-spacing: -.04em; }
+    .page-subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
+    .top-actions { display: flex; align-items: center; gap: 9px; }
+    .date-chip { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 11px; color: var(--muted); background: var(--surface); font-size: 11px; }
+    .icon-btn, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid transparent; border-radius: 11px; font-size: 12px; font-weight: 700; transition: transform .18s ease, box-shadow .18s ease, background .18s ease; }
+    .icon-btn { width: 40px; height: 40px; border-color: var(--line); color: var(--muted); background: var(--surface); }
+    .icon-btn:hover { transform: translateY(-1px); color: var(--ink); box-shadow: var(--shadow-sm); }
+    .btn { min-height: 40px; padding: 0 15px; }
+    .btn-primary { color: #fff; background: linear-gradient(110deg, #6578eb, #4b5fd1); box-shadow: 0 7px 16px rgba(82,103,223,.2); }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(82,103,223,.28); }
+    .btn-soft { border-color: var(--line); color: var(--ink); background: var(--surface); }
+    .btn-soft:hover { background: var(--surface-hover); }
+    .btn svg, .icon-btn svg { width: 16px; height: 16px; }
 
-        .eyebrow {
-            color: #5265a5;
-            font-size: 12px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-        }
+    .welcome-banner {
+      position: relative; display: flex; align-items: center; justify-content: space-between; gap: 20px;
+      min-height: 145px; margin-bottom: 22px; padding: 25px 30px; overflow: hidden;
+      border-radius: 19px; color: #fff; background: linear-gradient(112deg, #293c82 0%, #5267d9 58%, #7887ef 100%);
+      box-shadow: 0 12px 28px rgba(70, 88, 180, .18);
+    }
+    .welcome-banner::before, .welcome-banner::after { content: ""; position: absolute; border: 1px solid rgba(255,255,255,.12); border-radius: 50%; pointer-events: none; }
+    .welcome-banner::before { width: 260px; height: 260px; right: 10%; top: -145px; }
+    .welcome-banner::after { width: 350px; height: 350px; right: -50px; top: -175px; }
+    .welcome-copy { position: relative; z-index: 1; }
+    .banner-kicker { margin-bottom: 10px; color: #dce2ff; font-size: 10px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; }
+    .welcome-copy h2 { margin: 0; font: 800 clamp(19px, 2.2vw, 26px)/1.25 Manrope, sans-serif; letter-spacing: -.03em; }
+    .welcome-copy p { margin: 8px 0 0; color: #e0e5ff; font-size: 12px; }
+    .banner-symbol { position: relative; z-index: 1; width: 88px; height: 88px; margin-right: 25px; border: 1px solid rgba(255,255,255,.24); border-radius: 24px; display: grid; place-items: center; background: rgba(255,255,255,.1); backdrop-filter: blur(8px); }
+    .banner-symbol svg { width: 43px; height: 43px; color: #fff; }
 
-        h1 {
-            font-size: 30px;
-            margin: 8px 0;
-        }
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 24px; }
+    .metric-card { position: relative; min-width: 0; padding: 18px 19px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: var(--shadow-sm); transition: transform .2s ease, box-shadow .2s ease; }
+    .metric-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+    .metric-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .metric-label { color: var(--muted); font-size: 11px; font-weight: 600; }
+    .metric-icon { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; }
+    .metric-icon svg { width: 17px; height: 17px; }
+    .metric-icon.blue { color: var(--primary); background: var(--primary-soft); }
+    .metric-icon.amber { color: var(--amber); background: var(--amber-soft); }
+    .metric-icon.green { color: var(--green); background: var(--green-soft); }
+    .metric-icon.red { color: var(--red); background: var(--red-soft); }
+    .metric-value { display: block; margin-top: 11px; font: 800 28px/1 Manrope, sans-serif; letter-spacing: -.04em; }
+    .metric-foot { margin-top: 7px; color: var(--muted-2); font-size: 10px; }
 
-        .subtitle {
-            color: #647087;
-            margin: 0;
-        }
+    .content-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px; padding: 21px 22px 17px; }
+    .section-title { margin: 0; font: 800 15px Manrope, sans-serif; letter-spacing: -.02em; }
+    .section-caption { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .toolbar { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+    .search-wrap { position: relative; min-width: 235px; }
+    .search-wrap svg { position: absolute; left: 12px; top: 50%; width: 15px; height: 15px; transform: translateY(-50%); color: var(--muted-2); pointer-events: none; }
+    .control { height: 39px; border: 1px solid var(--line-strong); border-radius: 10px; color: var(--ink); background: var(--surface); font-size: 11px; transition: border .2s, box-shadow .2s; }
+    .control:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(82,103,223,.12); }
+    input.control { width: 100%; padding: 0 12px 0 36px; }
+    select.control { min-width: 135px; padding: 0 30px 0 11px; }
+    .table-wrap { overflow-x: auto; border-top: 1px solid var(--line); }
+    table { width: 100%; min-width: 900px; border-collapse: collapse; }
+    thead { background: var(--surface-soft); }
+    th { padding: 13px 16px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .09em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+    td { padding: 15px 16px; border-top: 1px solid var(--line); color: var(--ink); font-size: 11px; white-space: nowrap; }
+    tbody tr { transition: background .15s ease; }
+    tbody tr:hover { background: var(--surface-hover); }
+    .case-id { color: var(--primary); font-weight: 800; }
+    .employee-cell { display: flex; align-items: center; gap: 9px; }
+    .employee-avatar { width: 29px; height: 29px; border-radius: 10px; display: grid; place-items: center; color: var(--primary); background: var(--primary-soft); font-size: 10px; font-weight: 800; }
+    .employee-name { font-weight: 700; }
+    .sub-cell { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .amount { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .amount.difference { color: var(--red); }
+    .status { display: inline-flex; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 30px; font-size: 9px; font-weight: 800; letter-spacing: .03em; }
+    .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .status.PENDING { color: var(--amber); background: var(--amber-soft); }
+    .status.APPROVED { color: var(--green); background: var(--green-soft); }
+    .status.REJECTED { color: var(--red); background: var(--red-soft); }
+    .table-action { min-height: 31px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--primary); background: var(--surface); font-size: 10px; font-weight: 700; }
+    .table-action:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .readonly { color: var(--muted-2); font-size: 10px; }
+    .table-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px; color: var(--muted); font-size: 10px; }
+    .empty-state { padding: 48px 18px; text-align: center; color: var(--muted); }
+    .empty-icon { width: 48px; height: 48px; margin: 0 auto 13px; display: grid; place-items: center; border-radius: 15px; color: var(--primary); background: var(--primary-soft); }
+    .empty-icon svg { width: 22px; height: 22px; }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font: 700 13px Manrope, sans-serif; }
 
-        button {
-            border: 0;
-            border-radius: 8px;
-            padding: 11px 16px;
-            font-weight: 600;
-            cursor: pointer;
-        }
+    .notice { display: none; margin: 0 0 17px; padding: 12px 14px; border: 1px solid transparent; border-radius: 11px; font-size: 11px; line-height: 1.5; }
+    .notice.show { display: flex; align-items: center; gap: 9px; animation: slideIn .2s ease; }
+    .notice.error { color: var(--red); border-color: color-mix(in srgb, var(--red) 20%, transparent); background: var(--red-soft); }
+    .notice.success { color: var(--green); border-color: color-mix(in srgb, var(--green) 20%, transparent); background: var(--green-soft); }
+    .notice.info { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 20%, transparent); background: var(--primary-soft); }
 
-        button:disabled {
-            opacity: .6;
-            cursor: not-allowed;
-        }
+    .overlay { position: fixed; inset: 0; z-index: 50; display: flex; justify-content: flex-end; background: rgba(10,17,34,.48); backdrop-filter: blur(5px); animation: fadeIn .18s ease; }
+    .drawer { width: min(540px, 100%); height: 100%; overflow-y: auto; padding: 27px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow-md); animation: drawerIn .25s ease; }
+    .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; padding-bottom: 19px; border-bottom: 1px solid var(--line); }
+    .drawer-head h2 { margin: 0; font: 800 19px Manrope, sans-serif; }
+    .drawer-head p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+    .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; margin: 20px 0; }
+    .detail-tile { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-soft); }
+    .detail-label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .detail-value { font-size: 13px; font-weight: 800; overflow-wrap: anywhere; }
+    .drawer-section { margin-top: 23px; }
+    .drawer-section h3 { margin: 0 0 13px; font: 800 13px Manrope, sans-serif; }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; margin-bottom: 7px; color: var(--muted); font-size: 10px; font-weight: 700; }
+    .field input, .field textarea, .field select { width: 100%; border: 1px solid var(--line-strong); border-radius: 10px; padding: 11px 12px; color: var(--ink); background: var(--surface); font-size: 11px; resize: vertical; }
+    .field input:focus, .field textarea:focus, .field select:focus { outline: 0; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(82,103,223,.12); }
+    .drawer-actions { display: flex; gap: 9px; margin-top: 17px; }
+    .btn-approve { flex: 1; color: #fff; background: linear-gradient(110deg, #1c9b6b, #147a55); }
+    .btn-reject { flex: 1; color: #fff; background: linear-gradient(110deg, #d76570, #b94552); }
+    .btn-approve:hover, .btn-reject:hover { transform: translateY(-1px); filter: brightness(1.04); }
+    .drawer-hint { margin-top: 14px; color: var(--muted); font-size: 10px; line-height: 1.6; }
 
-        .primary {
-            background: #3457d5;
-            color: white;
-        }
+    .login-screen { min-height: 100vh; display: grid; grid-template-columns: minmax(0,1.05fr) minmax(370px,.95fr); background: var(--surface); }
+    .login-art { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; padding: 45px clamp(28px, 6vw, 82px); overflow: hidden; color: #fff; background: radial-gradient(circle at 12% 15%, rgba(137,151,255,.45), transparent 27%), linear-gradient(145deg, #1b2a58, #354caa 62%, #6578df); }
+    .login-art::before, .login-art::after { content: ""; position: absolute; border: 1px solid rgba(255,255,255,.16); border-radius: 50%; }
+    .login-art::before { width: 540px; height: 540px; right: -210px; top: 13%; }
+    .login-art::after { width: 390px; height: 390px; right: -130px; top: 22%; }
+    .login-brand { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; font: 800 14px Manrope, sans-serif; }
+    .login-brand .brand-mark { background: rgba(255,255,255,.17); box-shadow: none; }
+    .login-art-copy { position: relative; z-index: 1; max-width: 490px; margin: 80px 0; }
+    .login-art-copy .eyebrow { color: #cbd4ff; }
+    .login-art-copy h1 { margin: 16px 0; font: 800 clamp(35px, 4.4vw, 57px)/1.08 Manrope, sans-serif; letter-spacing: -.055em; }
+    .login-art-copy p { max-width: 390px; color: #d4dcff; font-size: 13px; line-height: 1.8; }
+    .login-feature { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 9px; }
+    .feature-pill { padding: 9px 11px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; color: #edf0ff; background: rgba(255,255,255,.08); font-size: 10px; }
+    .login-panel { display: grid; place-items: center; padding: 35px 24px; background: var(--bg); }
+    .login-card { width: min(410px, 100%); padding: 35px; border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-md); }
+    .login-kicker { color: var(--primary); font-size: 10px; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
+    .login-card h2 { margin: 10px 0 7px; font: 800 25px Manrope, sans-serif; letter-spacing: -.04em; }
+    .login-intro { margin: 0 0 25px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .login-card .field { margin-bottom: 17px; }
+    .login-card .field input { height: 45px; }
+    .login-submit { width: 100%; min-height: 45px; margin-top: 5px; }
+    .login-foot { margin-top: 22px; color: var(--muted-2); font-size: 9px; line-height: 1.6; text-align: center; }
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 65px !important; }
+    .password-toggle { position: absolute; top: 50%; right: 9px; transform: translateY(-50%); border: 0; color: var(--primary); background: transparent; font-size: 10px; font-weight: 700; }
 
-        .secondary {
-            background: #e8edff;
-            color: #2946b3;
-        }
+    .app-footer { padding: 23px 4px 0; color: var(--muted-2); font-size: 9px; text-align: center; }
+    .loading-row { padding: 25px; text-align: center; color: var(--muted); font-size: 11px; }
+    .spinner { width: 15px; height: 15px; display: inline-block; vertical-align: middle; border: 2px solid var(--line-strong); border-top-color: var(--primary); border-radius: 50%; animation: spin .7s linear infinite; }
+    .toast { position: fixed; right: 24px; bottom: 24px; z-index: 80; max-width: min(390px, calc(100vw - 35px)); padding: 13px 17px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--surface); box-shadow: var(--shadow-md); font-size: 11px; animation: slideIn .2s ease; }
 
-        .approve {
-            background: #16794a;
-            color: white;
-        }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes drawerIn { from { transform: translateX(25px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
 
-        .reject {
-            background: #bd3434;
-            color: white;
-        }
-
-        .metrics {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(150px, 1fr));
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .metric, .panel {
-            background: white;
-            border: 1px solid #e4e8f0;
-            border-radius: 12px;
-            padding: 20px;
-        }
-
-        .metric-label {
-            color: #68758c;
-            font-size: 13px;
-        }
-
-        .metric-value {
-            display: block;
-            margin-top: 12px;
-            font-size: 29px;
-            font-weight: 700;
-        }
-
-        .toolbar {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .filters {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-
-        input, select, textarea {
-            width: 100%;
-            padding: 11px;
-            border: 1px solid #d5dbea;
-            border-radius: 8px;
-            font: inherit;
-            background: white;
-        }
-
-        .filters input {
-            width: 260px;
-        }
-
-        .filters select {
-            width: 170px;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 950px;
-        }
-
-        th, td {
-            padding: 14px 12px;
-            border-bottom: 1px solid #edf0f5;
-            text-align: left;
-            font-size: 13px;
-        }
-
-        th {
-            color: #647087;
-            background: #fafbfe;
-            font-weight: 600;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 5px 9px;
-            border-radius: 20px;
-            font-weight: 700;
-            font-size: 11px;
-        }
-
-        .PENDING {
-            color: #925b00;
-            background: #fff1ce;
-        }
-
-        .APPROVED {
-            color: #126a40;
-            background: #dff5e9;
-        }
-
-        .REJECTED {
-            color: #a12b2b;
-            background: #ffe5e5;
-        }
-
-        .review-panel {
-            margin-top: 24px;
-        }
-
-        .review-panel[hidden] {
-            display: none;
-        }
-
-        .details-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(150px, 1fr));
-            gap: 12px;
-            margin: 18px 0;
-        }
-
-        .detail {
-            padding: 13px;
-            background: #f5f7fb;
-            border-radius: 8px;
-        }
-
-        .detail span {
-            display: block;
-            color: #647087;
-            font-size: 12px;
-            margin-bottom: 6px;
-        }
-
-        .detail strong {
-            font-size: 14px;
-        }
-
-        .form-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
-        }
-
-        .field {
-            margin-bottom: 15px;
-        }
-
-        .field label {
-            display: block;
-            font-size: 13px;
-            font-weight: 600;
-            margin-bottom: 7px;
-        }
-
-        .full {
-            grid-column: 1 / -1;
-        }
-
-        #message {
-            display: none;
-            padding: 12px 15px;
-            border-radius: 8px;
-            margin-bottom: 18px;
-            font-size: 14px;
-        }
-
-        #message.show {
-            display: block;
-        }
-
-        #message.error {
-            background: #ffe9e9;
-            color: #a12b2b;
-        }
-
-        #message.success {
-            background: #e2f6e9;
-            color: #126a40;
-        }
-
-        #message.info {
-            background: #e8efff;
-            color: #2946b3;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 35px;
-            color: #718096;
-        }
-
-        footer {
-            margin-top: 24px;
-            color: #748097;
-            font-size: 12px;
-            text-align: center;
-        }
-
-        @media (max-width: 750px) {
-            body {
-                padding: 14px;
-            }
-
-            .metrics {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .details-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .form-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .full {
-                grid-column: auto;
-            }
-
-            h1 {
-                font-size: 24px;
-            }
-        }
-    </style>
+    @media (max-width: 1050px) {
+      .app-shell { grid-template-columns: 220px minmax(0,1fr); }
+      .main { padding: 25px 22px; }
+      .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .date-chip { display: none; }
+    }
+    @media (max-width: 720px) {
+      .app-shell { display: block; }
+      .sidebar { position: relative; width: 100%; height: auto; padding: 13px 14px; }
+      .brand { padding: 0 3px 13px; }
+      .nav-label, .sidebar-note, .sidebar-spacer, .sidebar-user { display: none; }
+      .nav-list { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; }
+      .nav-link { width: auto; flex: 0 0 auto; padding: 9px 11px; font-size: 10px; }
+      .nav-link svg { width: 15px; height: 15px; }
+      .nav-count { display: none; }
+      .main { padding: 22px 14px; }
+      .topbar { align-items: flex-start; margin-bottom: 20px; }
+      .top-actions { gap: 6px; }
+      .welcome-banner { min-height: 130px; padding: 21px; }
+      .banner-symbol { width: 60px; height: 60px; margin-right: 0; border-radius: 17px; }
+      .banner-symbol svg { width: 30px; height: 30px; }
+      .metrics { gap: 9px; }
+      .metric-card { padding: 14px; }
+      .metric-value { font-size: 24px; }
+      .card-head { padding: 17px 15px; }
+      .toolbar { width: 100%; }
+      .search-wrap { min-width: 100%; }
+      select.control { flex: 1; }
+      .login-screen { display: block; }
+      .login-art { display: none; }
+      .login-panel { min-height: 100vh; padding: 22px 15px; }
+      .login-card { padding: 27px 22px; }
+      .drawer { padding: 22px 17px; }
+    }
+    @media (max-width: 390px) {
+      .metrics { grid-template-columns: 1fr 1fr; }
+      .metric-icon { width: 29px; height: 29px; }
+      .metric-value { font-size: 21px; }
+      .topbar { flex-direction: column; }
+      .top-actions { align-self: flex-end; }
+      .drawer-actions { flex-direction: column; }
+      .detail-grid { grid-template-columns: 1fr 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
 </head>
-
 <body>
-<div class="container">
+  <section class="login-screen" id="loginScreen" hidden>
+    <div class="login-art">
+      <div class="login-brand">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17.5 9.2 6l3.1 7 2-4 5.7 8.5H4Z" stroke-linejoin="round"/><path d="M4 20h16" stroke-linecap="round"/></svg></span>
+        <span>COMPENSATION OPERATIONS</span>
+      </div>
+      <div class="login-art-copy">
+        <div class="eyebrow">GLOBAL INCENTIVE COMPENSATION</div>
+        <h1>Clarity in every commission decision.</h1>
+        <p>Review exceptions, validate commission outcomes, and keep every decision connected to its supporting record.</p>
+        <div class="login-feature"><span class="feature-pill">Policy-based validation</span><span class="feature-pill">Review tracking</span><span class="feature-pill">Role-aware access</span></div>
+      </div>
+      <div style="position:relative;z-index:1;color:#c6d0ff;font-size:10px">AI-Powered Compensation Case Resolver</div>
+    </div>
+    <div class="login-panel">
+      <form class="login-card" id="loginForm">
+        <div class="login-kicker">Secure workspace</div>
+        <h2>Welcome back</h2>
+        <p class="login-intro">Sign in with your application account to access your commission workspace.</p>
+        <div id="loginNotice" class="notice" role="alert"></div>
+        <div class="field"><label for="loginUsername">Username</label><input id="loginUsername" name="username" autocomplete="username" maxlength="50" required placeholder="Enter your username"></div>
+        <div class="field"><label for="loginPassword">Password</label><div class="password-wrap"><input id="loginPassword" name="password" type="password" autocomplete="current-password" maxlength="256" required placeholder="Enter your password"><button class="password-toggle" type="button" id="togglePassword">Show</button></div></div>
+        <button class="btn btn-primary login-submit" id="loginButton" type="submit">Sign in <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <p class="login-foot">Access is controlled by your application role. Keep your password private and sign out when finished.</p>
+      </form>
+    </div>
+  </section>
 
-    <header>
-        <div>
-            <div class="eyebrow">COMPENSATION OPERATIONS</div>
-            <h1>Commission review dashboard</h1>
-            <p class="subtitle">
-                Review commission discrepancies and record decisions.
-            </p>
-        </div>
+  <div class="app-shell" id="appShell" hidden>
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17.5 9.2 6l3.1 7 2-4 5.7 8.5H4Z" stroke-linejoin="round"/><path d="M4 20h16" stroke-linecap="round"/></svg></span>
+        <div><div class="brand-name">Compensation Ops</div><span class="brand-caption">Review workspace</span></div>
+      </div>
+      <div class="nav-label">Workspace</div>
+      <nav class="nav-list" aria-label="Dashboard navigation">
+        <button class="nav-link active" data-view="ALL" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</button>
+        <button class="nav-link" data-view="PENDING" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg>Pending queue<span class="nav-count" id="navPending">0</span></button>
+        <button class="nav-link" data-view="APPROVED" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg>Approved history</button>
+        <button class="nav-link" data-view="REJECTED" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6" stroke-linecap="round"/></svg>Rejected history</button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="sidebar-note"><strong>Review responsibly</strong><p>Confirm the commission record and relevant policy before recording a decision.</p></div>
+      <div class="sidebar-user">
+        <div class="avatar" id="userAvatar">U</div>
+        <div class="user-meta"><div class="user-name" id="sidebarName">Signed in</div><div class="user-role" id="sidebarRole">Application user</div></div>
+        <button class="logout-mini" id="logoutButton" type="button" title="Sign out" aria-label="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 17l5-5-5-5M15 12H3" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" stroke-linecap="round"/></svg></button>
+      </div>
+    </aside>
 
-        <button class="primary" id="refreshButton">
-            Refresh cases
-        </button>
-    </header>
+    <main class="main">
+      <header class="topbar">
+        <div><div class="breadcrumb">Workspace <span style="padding:0 5px;color:var(--muted-2)">/</span> <span id="breadcrumbCurrent">Overview</span></div><h1 class="page-title" id="pageTitle">Commission overview</h1><p class="page-subtitle" id="pageSubtitle">Monitor exceptions and keep review decisions moving.</p></div>
+        <div class="top-actions"><div class="date-chip"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18" stroke-linecap="round"/></svg><span id="todayLabel"></span></div><button class="icon-btn" id="themeButton" type="button" title="Toggle theme" aria-label="Toggle light and dark theme"><svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke-linecap="round"/></svg></button><button class="btn btn-primary" id="refreshButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7v5h-5M4 17v-5h5" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.6 9a7 7 0 0 1 11.7-2L20 12M4 12l2.7 5a7 7 0 0 0 11.7-2" stroke-linecap="round"/></svg>Refresh</button></div>
+      </header>
 
-    <div id="message" role="status"></div>
+      <div id="appNotice" class="notice" role="status"></div>
 
-    <section class="metrics">
-        <div class="metric">
-            <span class="metric-label">Total cases</span>
-            <strong class="metric-value" id="totalCount">0</strong>
-        </div>
+      <section class="welcome-banner">
+        <div class="welcome-copy"><div class="banner-kicker">Compensation intelligence • Review center</div><h2 id="welcomeTitle">Good to see you.</h2><p id="welcomeDescription">Here is the latest view of your commission review activity.</p></div>
+        <div class="banner-symbol"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 35V14a3 3 0 0 1 3-3h19l10 10v14a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3Z"/><path d="M30 11v11h10M16 28l5 5 11-12" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      </section>
 
-        <div class="metric">
-            <span class="metric-label">Pending review</span>
-            <strong class="metric-value" id="pendingCount">0</strong>
-        </div>
+      <section class="metrics" aria-label="Review metrics">
+        <article class="metric-card"><div class="metric-top"><span class="metric-label">Total cases</span><span class="metric-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h4" stroke-linecap="round"/></svg></span></div><strong class="metric-value" id="totalCount">—</strong><div class="metric-foot">Cases in your workspace</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-label">Pending review</span><span class="metric-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2" stroke-linecap="round"/></svg></span></div><strong class="metric-value" id="pendingCount">—</strong><div class="metric-foot">Awaiting a decision</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-label">Approved</span><span class="metric-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="12" r="9"/></svg></span></div><strong class="metric-value" id="approvedCount">—</strong><div class="metric-foot">Successfully reviewed</div></article>
+        <article class="metric-card"><div class="metric-top"><span class="metric-label">Rejected</span><span class="metric-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6" stroke-linecap="round"/></svg></span></div><strong class="metric-value" id="rejectedCount">—</strong><div class="metric-foot">Decision not approved</div></article>
+      </section>
 
-        <div class="metric">
-            <span class="metric-label">Approved</span>
-            <strong class="metric-value" id="approvedCount">0</strong>
-        </div>
+      <section class="content-card">
+        <div class="card-head"><div><h2 class="section-title" id="tableTitle">Commission review cases</h2><p class="section-caption" id="tableCaption">Search, filter and review commission exceptions.</p></div><div class="toolbar"><div class="search-wrap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5" stroke-linecap="round"/></svg><input class="control" id="searchInput" type="search" placeholder="Search employee or case…" autocomplete="off"></div><select class="control" id="statusFilter" aria-label="Filter by status"><option value="ALL">All statuses</option><option value="PENDING">Pending</option><option value="APPROVED">Approved</option><option value="REJECTED">Rejected</option></select></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Case</th><th>Employee</th><th>Period</th><th>Expected</th><th>Recorded</th><th>Variance</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody id="reviewRows"><tr><td colspan="9" class="loading-row"><span class="spinner"></span> Loading cases…</td></tr></tbody></table></div>
+        <div class="table-footer"><span id="caseCountLabel">Loading cases…</span><span>Amounts shown in INR</span></div>
+      </section>
+      <footer class="app-footer">AI-Powered Compensation Case Resolver · Decisions are recorded for review tracking and do not directly issue payments.</footer>
+    </main>
+  </div>
 
-        <div class="metric">
-            <span class="metric-label">Rejected</span>
-            <strong class="metric-value" id="rejectedCount">0</strong>
-        </div>
-    </section>
+  <div class="overlay" id="reviewOverlay" hidden>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer-head"><div><h2 id="drawerTitle">Review commission case</h2><p id="drawerSubtitle">Check the commission details before recording a decision.</p></div><button class="icon-btn" id="closeDrawer" type="button" aria-label="Close review panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18" stroke-linecap="round"/></svg></button></div>
+      <div class="detail-grid"><div class="detail-tile"><span class="detail-label">Employee</span><strong class="detail-value" id="detailEmployee">—</strong></div><div class="detail-tile"><span class="detail-label">Commission period</span><strong class="detail-value" id="detailPeriod">—</strong></div><div class="detail-tile"><span class="detail-label">Expected commission</span><strong class="detail-value" id="detailExpected">—</strong></div><div class="detail-tile"><span class="detail-label">Recorded commission</span><strong class="detail-value" id="detailRecorded">—</strong></div><div class="detail-tile"><span class="detail-label">Variance</span><strong class="detail-value" id="detailDifference">—</strong></div><div class="detail-tile"><span class="detail-label">Policy version</span><strong class="detail-value" id="detailPolicy">—</strong></div></div>
+      <div class="drawer-section" id="decisionSection"><h3>Record review decision</h3><div class="field"><label for="reviewerName">Reviewer name</label><input id="reviewerName" maxlength="100" readonly></div><div class="field"><label for="reviewerComment">Review comments</label><textarea id="reviewerComment" rows="4" maxlength="1000" placeholder="Add context for this decision (optional)…"></textarea></div><div class="drawer-actions"><button class="btn btn-approve" id="approveButton" type="button">Approve case</button><button class="btn btn-reject" id="rejectButton" type="button">Reject case</button></div><p class="drawer-hint">Your decision and reviewer identity will be saved to the review record. This action updates the case status; it does not change the commission amount.</p></div>
+      <div class="drawer-section" id="historySection" hidden><h3>Decision history</h3><div class="detail-tile"><span class="detail-label">Status</span><strong class="detail-value" id="historyStatus">—</strong></div><div class="detail-tile" style="margin-top:10px"><span class="detail-label">Reviewed by</span><strong class="detail-value" id="historyReviewer">—</strong></div><div class="detail-tile" style="margin-top:10px"><span class="detail-label">Reviewer comments</span><strong class="detail-value" id="historyComment">—</strong></div><div class="detail-tile" style="margin-top:10px"><span class="detail-label">Reviewed at</span><strong class="detail-value" id="historyDate">—</strong></div></div>
+    </aside>
+  </div>
+  <div class="toast" id="toast" hidden></div>
 
-    <section class="panel">
-        <div class="toolbar">
-            <div>
-                <h2 style="margin: 0 0 5px;">Review cases</h2>
-                <span class="subtitle">Commission discrepancy records</span>
-            </div>
+  <script>
+    "use strict";
+    const state = { token: sessionStorage.getItem("accessToken"), role: null, user: null, cases: [], selected: null, filter: "ALL", toastTimer: null };
+    const $ = (id) => document.getElementById(id);
+    const money = (value) => {
+      const number = Number(value);
+      return Number.isFinite(number) ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 2 }).format(number) : "—";
+    };
+    const dateTime = (value) => {
+      if (!value) return "—";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? "—" : new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(date);
+    };
+    const initials = (name) => String(name || "U").trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0)).join("").toUpperCase();
 
-            <div class="filters">
-                <input
-                    id="searchInput"
-                    type="search"
-                    placeholder="Search employee or case..."
-                >
+    function notice(message, type = "info", target = "appNotice") {
+      const node = $(target);
+      node.textContent = message;
+      node.className = `notice show ${type}`;
+    }
+    function hideNotice(target = "appNotice") { $(target).className = "notice"; $(target).textContent = ""; }
+    function toast(message) {
+      const node = $("toast");
+      node.textContent = message;
+      node.hidden = false;
+      clearTimeout(state.toastTimer);
+      state.toastTimer = setTimeout(() => { node.hidden = true; }, 3600);
+    }
+    function saveTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      localStorage.setItem("compensationTheme", theme);
+      $("themeIcon").innerHTML = theme === "dark"
+        ? '<path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.7 8.7 0 1 0 20.5 14Z" stroke-linecap="round" stroke-linejoin="round"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" stroke-linecap="round"/>';
+    }
+    saveTheme(localStorage.getItem("compensationTheme") || "light");
 
-                <select id="statusFilter">
-                    <option value="ALL">All statuses</option>
-                    <option value="PENDING">Pending</option>
-                    <option value="APPROVED">Approved</option>
-                    <option value="REJECTED">Rejected</option>
-                </select>
-            </div>
-        </div>
-
-        <div class="table-wrap">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Case ID</th>
-                        <th>Employee</th>
-                        <th>Period</th>
-                        <th>Expected</th>
-                        <th>Recorded</th>
-                        <th>Difference</th>
-                        <th>Status</th>
-                        <th>Created</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-
-                <tbody id="reviewRows">
-                    <tr>
-                        <td colspan="9" class="empty">
-                            Loading review cases...
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="panel review-panel" id="reviewPanel" hidden>
-        <div class="toolbar">
-            <div>
-                <h2 style="margin: 0 0 5px;">Review commission case</h2>
-                <span class="subtitle" id="selectedCaseTitle"></span>
-            </div>
-
-            <button class="secondary" id="closeReviewButton">
-                Close
-            </button>
-        </div>
-
-        <div class="details-grid">
-            <div class="detail">
-                <span>Employee</span>
-                <strong id="detailEmployee"></strong>
-            </div>
-
-            <div class="detail">
-                <span>Expected commission</span>
-                <strong id="detailExpected"></strong>
-            </div>
-
-            <div class="detail">
-                <span>Recorded commission</span>
-                <strong id="detailRecorded"></strong>
-            </div>
-
-            <div class="detail">
-                <span>Difference</span>
-                <strong id="detailDifference"></strong>
-            </div>
-
-            <div class="detail">
-                <span>Policy version</span>
-                <strong id="detailPolicy"></strong>
-            </div>
-
-            <div class="detail">
-                <span>Commission record ID</span>
-                <strong id="detailRecordId"></strong>
-            </div>
-        </div>
-
-        <form id="decisionForm">
-            <div class="form-grid">
-
-                <div class="field">
-                    <label for="reviewerName">Reviewer name</label>
-                    <input
-                        id="reviewerName"
-                        type="text"
-                        maxlength="100"
-                        required
-                        placeholder="Enter reviewer name"
-                    >
-                </div>
-
-                <div class="field">
-                    <label for="decision">Decision</label>
-                    <select id="decision" required>
-                        <option value="APPROVED">Approve</option>
-                        <option value="REJECTED">Reject</option>
-                    </select>
-                </div>
-
-                <div class="field full">
-                    <label for="reviewerComment">Reviewer comments</label>
-                    <textarea
-                        id="reviewerComment"
-                        rows="4"
-                        maxlength="1000"
-                        placeholder="Explain the review decision..."
-                    ></textarea>
-                </div>
-
-            </div>
-
-            <button type="submit" class="primary" id="submitButton">
-                Submit decision
-            </button>
-        </form>
-    </section>
-
-    <footer>
-        Local demonstration dashboard. Reviewer authentication is not enabled.
-        Decisions update review status; they do not change commission records.
-    </footer>
-
-</div>
-
-<script>
-    let allCases = [];
-    let selectedCase = null;
-
-    const element = (id) => document.getElementById(id);
-
-    function showMessage(message, type = "info") {
-        const box = element("message");
-        box.textContent = message;
-        box.className = `show ${type}`;
+    async function apiRequest(path, options = {}) {
+      const headers = { ...(options.headers || {}) };
+      if (state.token) headers.Authorization = `Bearer ${state.token}`;
+      if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
+      const response = await fetch(path, { ...options, headers });
+      const text = await response.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { message: text || "Unexpected server response." }; }
+      if (response.status === 401 && path !== "/auth/login") {
+        signOut(false);
+        throw new Error("Your session has expired. Please sign in again.");
+      }
+      if (!response.ok) {
+        const detail = data.message || data.detail;
+        const message = Array.isArray(detail) ? detail.map(item => item.msg || item.message || "Invalid request").join("; ") : (detail || `Request failed (${response.status}).`);
+        throw new Error(message);
+      }
+      return data;
     }
 
-    function hideMessage() {
-        const box = element("message");
-        box.textContent = "";
-        box.className = "";
+    function showLogin(message = "") {
+      $("appShell").hidden = true;
+      $("loginScreen").hidden = false;
+      if (message) notice(message, "info", "loginNotice"); else hideNotice("loginNotice");
+      setTimeout(() => $("loginUsername").focus(), 40);
+    }
+    function showApp(user) {
+      state.user = user;
+      state.role = user.role;
+      $("loginScreen").hidden = true;
+      $("appShell").hidden = false;
+      $("sidebarName").textContent = user.full_name || user.username || "User";
+      $("sidebarRole").textContent = user.role === "REVIEWER" ? "Reviewer access" : "Employee access";
+      $("userAvatar").textContent = initials(user.full_name || user.username);
+      $("welcomeTitle").textContent = `Welcome, ${(user.full_name || user.username || "there").split(" ")[0]}.`;
+      $("welcomeDescription").textContent = user.role === "REVIEWER" ? "Your commission review queue and recent decisions are ready." : "View the status and history of your commission cases.";
+      $("todayLabel").textContent = new Intl.DateTimeFormat("en-IN", { dateStyle: "full" }).format(new Date());
+      $("decisionSection").hidden = user.role !== "REVIEWER";
+      $("reviewerName").value = user.full_name || user.username || "";
+      loadCases();
+    }
+    function signOut(showMessage = true) {
+      sessionStorage.removeItem("accessToken");
+      state.token = null; state.user = null; state.role = null; state.cases = []; state.selected = null;
+      $("reviewOverlay").hidden = true;
+      showLogin(showMessage ? "You have signed out." : "Your session ended. Please sign in again.");
     }
 
-    function formatMoney(value) {
-        const amount = Number(value);
-
-        if (!Number.isFinite(amount)) {
-            return String(value);
-        }
-
-        return new Intl.NumberFormat("en-IN", {
-            style: "currency",
-            currency: "INR",
-            minimumFractionDigits: 2
-        }).format(amount);
-    }
-
-    function formatDate(value) {
-        if (!value) return "-";
-
-        const date = new Date(value);
-
-        if (Number.isNaN(date.getTime())) {
-            return "-";
-        }
-
-        return date.toLocaleString("en-IN");
-    }
-
-    function createCell(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value ?? "-";
-        return cell;
+    async function login(event) {
+      event.preventDefault();
+      const button = $("loginButton");
+      button.disabled = true;
+      button.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span> Signing in…';
+      hideNotice("loginNotice");
+      try {
+        const data = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ username: $("loginUsername").value.trim(), password: $("loginPassword").value }) });
+        if (!data.access_token) throw new Error("The login service did not return an access token.");
+        state.token = data.access_token;
+        sessionStorage.setItem("accessToken", state.token);
+        const user = await apiRequest("/auth/me");
+        $("loginPassword").value = "";
+        showApp(user);
+        toast("You are signed in.");
+      } catch (error) {
+        notice(error.message, "error", "loginNotice");
+      } finally {
+        button.disabled = false;
+        button.innerHTML = 'Sign in <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      }
     }
 
     function renderMetrics() {
-        element("totalCount").textContent = allCases.length;
-
-        element("pendingCount").textContent =
-            allCases.filter(item => item.status === "PENDING").length;
-
-        element("approvedCount").textContent =
-            allCases.filter(item => item.status === "APPROVED").length;
-
-        element("rejectedCount").textContent =
-            allCases.filter(item => item.status === "REJECTED").length;
+      const counts = { ALL: state.cases.length, PENDING: 0, APPROVED: 0, REJECTED: 0 };
+      state.cases.forEach(item => { if (Object.prototype.hasOwnProperty.call(counts, item.status)) counts[item.status] += 1; });
+      $("totalCount").textContent = counts.ALL;
+      $("pendingCount").textContent = counts.PENDING;
+      $("approvedCount").textContent = counts.APPROVED;
+      $("rejectedCount").textContent = counts.REJECTED;
+      $("navPending").textContent = counts.PENDING;
     }
-
+    function makeCell(value, className = "") {
+      const td = document.createElement("td");
+      if (className) td.className = className;
+      td.textContent = value == null || value === "" ? "—" : String(value);
+      return td;
+    }
     function renderCases() {
-        const tbody = element("reviewRows");
-        tbody.replaceChildren();
-
-        const search = element("searchInput").value.toLowerCase().trim();
-        const status = element("statusFilter").value;
-
-        const filtered = allCases.filter(item => {
-            const matchesStatus =
-                status === "ALL" || item.status === status;
-
-            const searchable = [
-                item.id,
-                item.employee_name,
-                item.commission_record_id,
-                item.commission_month,
-                item.commission_year,
-                item.status
-            ].join(" ").toLowerCase();
-
-            return matchesStatus && searchable.includes(search);
-        });
-
-        if (filtered.length === 0) {
-            const row = document.createElement("tr");
-            const cell = document.createElement("td");
-
-            cell.colSpan = 9;
-            cell.className = "empty";
-            cell.textContent = "No review cases found.";
-
-            row.appendChild(cell);
-            tbody.appendChild(row);
-            return;
-        }
-
+      const tbody = $("reviewRows");
+      tbody.replaceChildren();
+      const search = $("searchInput").value.trim().toLowerCase();
+      const status = $("statusFilter").value;
+      const filtered = state.cases.filter(item => {
+        const statusMatch = status === "ALL" || item.status === status;
+        const searchText = [item.id, item.employee_name, item.commission_record_id, item.commission_month, item.commission_year, item.status].join(" ").toLowerCase();
+        return statusMatch && searchText.includes(search);
+      });
+      if (!filtered.length) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 9;
+        cell.innerHTML = '<div class="empty-state"><div class="empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v14H4zM8 9h8M8 13h5" stroke-linecap="round"/></svg></div><strong>No cases found</strong><span>Try another filter or refresh the list.</span></div>';
+        row.appendChild(cell); tbody.appendChild(row);
+      } else {
         filtered.forEach(item => {
-            const row = document.createElement("tr");
-
-            row.appendChild(createCell(`#${item.id}`));
-            row.appendChild(createCell(item.employee_name));
-            row.appendChild(createCell(
-                `${item.commission_month} ${item.commission_year}`
-            ));
-            row.appendChild(createCell(
-                formatMoney(item.expected_commission)
-            ));
-            row.appendChild(createCell(
-                formatMoney(item.recorded_commission)
-            ));
-            row.appendChild(createCell(
-                formatMoney(item.difference)
-            ));
-
-            const statusCell = document.createElement("td");
-            const badge = document.createElement("span");
-
-            badge.className = `status ${item.status}`;
-            badge.textContent = item.status;
-
-            statusCell.appendChild(badge);
-            row.appendChild(statusCell);
-
-            row.appendChild(createCell(formatDate(item.created_at)));
-
-            const actionCell = document.createElement("td");
-
-            if (item.status === "PENDING") {
-                const button = document.createElement("button");
-
-                button.className = "secondary";
-                button.textContent = "Review";
-
-                button.addEventListener("click", () => {
-                    openReviewPanel(item);
-                });
-
-                actionCell.appendChild(button);
-            } else {
-                actionCell.textContent = "Completed";
-            }
-
-            row.appendChild(actionCell);
-            tbody.appendChild(row);
+          const row = document.createElement("tr");
+          row.appendChild(makeCell(`#${item.id}`, "case-id"));
+          const employee = document.createElement("td");
+          const wrap = document.createElement("div"); wrap.className = "employee-cell";
+          const avatar = document.createElement("span"); avatar.className = "employee-avatar"; avatar.textContent = initials(item.employee_name);
+          const nameWrap = document.createElement("span"); nameWrap.className = "employee-name"; nameWrap.textContent = item.employee_name || "Unknown";
+          wrap.append(avatar, nameWrap); employee.appendChild(wrap); row.appendChild(employee);
+          row.appendChild(makeCell(`${item.commission_month || "—"} ${item.commission_year || ""}`.trim()));
+          row.appendChild(makeCell(money(item.expected_commission), "amount"));
+          row.appendChild(makeCell(money(item.recorded_commission), "amount"));
+          row.appendChild(makeCell(money(item.difference), "amount difference"));
+          const statusCell = document.createElement("td"); const badge = document.createElement("span"); badge.className = `status ${item.status}`; badge.textContent = item.status; statusCell.appendChild(badge); row.appendChild(statusCell);
+          row.appendChild(makeCell(dateTime(item.created_at)));
+          const action = document.createElement("td");
+          if (state.role === "REVIEWER" && item.status === "PENDING") {
+            const button = document.createElement("button"); button.type = "button"; button.className = "table-action"; button.textContent = "Review case"; button.addEventListener("click", () => openCase(item)); action.appendChild(button);
+          } else {
+            const button = document.createElement("button"); button.type = "button"; button.className = "table-action"; button.textContent = "View details"; button.addEventListener("click", () => openCase(item)); action.appendChild(button);
+          }
+          row.appendChild(action); tbody.appendChild(row);
         });
+      }
+      $("caseCountLabel").textContent = `Showing ${filtered.length} of ${state.cases.length} case${state.cases.length === 1 ? "" : "s"}`;
     }
-
-    function openReviewPanel(item) {
-        if (item.status !== "PENDING") {
-            showMessage(
-                "Only pending cases can receive a new decision.",
-                "error"
-            );
-            return;
-        }
-
-        selectedCase = item;
-
-        element("selectedCaseTitle").textContent =
-            `Case #${item.id} — ${item.commission_month} ${item.commission_year}`;
-
-        element("detailEmployee").textContent = item.employee_name;
-        element("detailExpected").textContent =
-            formatMoney(item.expected_commission);
-        element("detailRecorded").textContent =
-            formatMoney(item.recorded_commission);
-        element("detailDifference").textContent =
-            formatMoney(item.difference);
-        element("detailPolicy").textContent = item.policy_version;
-        element("detailRecordId").textContent = item.commission_record_id;
-
-        element("reviewPanel").hidden = false;
-        element("reviewPanel").scrollIntoView({
-            behavior: "smooth",
-            block: "start"
-        });
-
-        hideMessage();
+    function setActiveView(status) {
+      state.filter = status;
+      $("statusFilter").value = status;
+      document.querySelectorAll(".nav-link").forEach(button => button.classList.toggle("active", button.dataset.view === status));
+      const labels = { ALL: ["Overview", "Commission overview", "Monitor exceptions and keep review decisions moving."], PENDING: ["Pending queue", "Pending review queue", "Cases awaiting a reviewer decision."], APPROVED: ["Approved history", "Approved cases", "Previously approved commission cases."], REJECTED: ["Rejected history", "Rejected cases", "Previously rejected commission cases."] };
+      const current = labels[status] || labels.ALL;
+      $("breadcrumbCurrent").textContent = current[0]; $("pageTitle").textContent = current[1]; $("pageSubtitle").textContent = current[2];
+      renderCases();
     }
-
-    function closeReviewPanel() {
-        selectedCase = null;
-        element("reviewPanel").hidden = true;
-        element("decisionForm").reset();
+    function openCase(item) {
+      state.selected = item;
+      $("drawerTitle").textContent = `Case #${item.id}`;
+      $("drawerSubtitle").textContent = `${item.employee_name || "Employee"} · ${item.commission_month || ""} ${item.commission_year || ""}`;
+      $("detailEmployee").textContent = item.employee_name || "—";
+      $("detailPeriod").textContent = `${item.commission_month || "—"} ${item.commission_year || ""}`.trim();
+      $("detailExpected").textContent = money(item.expected_commission);
+      $("detailRecorded").textContent = money(item.recorded_commission);
+      $("detailDifference").textContent = money(item.difference);
+      $("detailPolicy").textContent = item.policy_version || "—";
+      const canReview = state.role === "REVIEWER" && item.status === "PENDING";
+      $("decisionSection").hidden = !canReview;
+      $("historySection").hidden = canReview;
+      if (!canReview) {
+        $("historyStatus").textContent = item.status || "—";
+        $("historyReviewer").textContent = item.reviewer_name || "—";
+        $("historyComment").textContent = item.reviewer_comment || "No comment recorded.";
+        $("historyDate").textContent = dateTime(item.reviewed_at);
+      } else {
+        $("reviewerName").value = state.user.full_name || state.user.username || "";
+        $("reviewerComment").value = "";
+      }
+      $("reviewOverlay").hidden = false;
+      $("closeDrawer").focus();
     }
+    function closeCase() { $("reviewOverlay").hidden = true; state.selected = null; }
 
     async function loadCases() {
-        const refreshButton = element("refreshButton");
-
-        refreshButton.disabled = true;
-        refreshButton.textContent = "Loading...";
-
-        try {
-            const response = await fetch("/reviews");
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.message || "Could not retrieve review cases."
-                );
-            }
-
-            if (!Array.isArray(data)) {
-                throw new Error("Unexpected review API response.");
-            }
-
-            allCases = data;
-
-            if (
-                selectedCase &&
-                !allCases.some(item =>
-                    item.id === selectedCase.id &&
-                    item.status === "PENDING"
-                )
-            ) {
-                closeReviewPanel();
-            }
-
-            renderMetrics();
-            renderCases();
-
-            element("refreshButton").textContent = "Refresh cases";
-        } catch (error) {
-            showMessage(
-                `Could not connect to the API: ${error.message}`,
-                "error"
-            );
-
-            element("refreshButton").textContent = "Retry";
-        } finally {
-            refreshButton.disabled = false;
+      const button = $("refreshButton");
+      button.disabled = true;
+      const old = button.innerHTML;
+      button.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span> Loading';
+      try {
+        const endpoint = state.role === "REVIEWER" ? "/reviews" : "/my-reviews";
+        const result = await apiRequest(endpoint);
+        if (!Array.isArray(result)) throw new Error("The review service returned an unexpected response.");
+        state.cases = result;
+        renderMetrics();
+        renderCases();
+        if (state.selected) {
+          const refreshed = state.cases.find(item => item.id === state.selected.id);
+          if (refreshed) state.selected = refreshed; else closeCase();
         }
+        hideNotice();
+      } catch (error) {
+        notice(error.message, "error");
+      } finally {
+        button.disabled = false; button.innerHTML = old;
+      }
+    }
+    async function submitDecision(decision) {
+      if (state.role !== "REVIEWER" || !state.selected) return;
+      const label = decision === "APPROVED" ? "approve" : "reject";
+      if (!window.confirm(`Are you sure you want to ${label} case #${state.selected.id}?`)) return;
+      const button = decision === "APPROVED" ? $("approveButton") : $("rejectButton");
+      button.disabled = true; button.textContent = "Saving…";
+      try {
+        const result = await apiRequest(`/reviews/${state.selected.id}/decision`, {
+          method: "POST",
+          body: JSON.stringify({ decision, reviewer_name: state.user.full_name || state.user.username, reviewer_comment: $("reviewerComment").value.trim() || null })
+        });
+        closeCase();
+        await loadCases();
+        toast(`Case #${result.review_case_id} was ${decision.toLowerCase()}.`);
+      } catch (error) {
+        notice(error.message, "error");
+      } finally {
+        $("approveButton").disabled = false; $("approveButton").textContent = "Approve case";
+        $("rejectButton").disabled = false; $("rejectButton").textContent = "Reject case";
+      }
+    }
+    async function restoreSession() {
+      if (!state.token) { showLogin(); return; }
+      try {
+        const user = await apiRequest("/auth/me");
+        showApp(user);
+      } catch {
+        signOut(false);
+      }
     }
 
-    element("refreshButton").addEventListener("click", loadCases);
-
-    element("searchInput").addEventListener("input", renderCases);
-
-    element("statusFilter").addEventListener("change", renderCases);
-
-    element("closeReviewButton").addEventListener(
-        "click",
-        closeReviewPanel
-    );
-
-    element("decisionForm").addEventListener("submit", async event => {
-        event.preventDefault();
-
-        if (!selectedCase) {
-            showMessage("Please select a pending review case.", "error");
-            return;
-        }
-
-        const reviewerName = element("reviewerName").value.trim();
-
-        if (!reviewerName) {
-            showMessage("Reviewer name is required.", "error");
-            return;
-        }
-
-        const submitButton = element("submitButton");
-
-        submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
-
-        try {
-            const response = await fetch(
-                `/reviews/${selectedCase.id}/decision`,
-                {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        decision: element("decision").value,
-                        reviewer_name: reviewerName,
-                        reviewer_comment:
-                            element("reviewerComment").value.trim() || null
-                    })
-                }
-            );
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(
-                    data.message || "Could not submit the review decision."
-                );
-            }
-
-            const decision = data.decision;
-            const caseId = data.review_case_id;
-
-            closeReviewPanel();
-            await loadCases();
-
-            showMessage(
-                `Case #${caseId} was ${decision.toLowerCase()} successfully.`,
-                "success"
-            );
-
-        } catch (error) {
-            showMessage(error.message, "error");
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Submit decision";
-        }
+    $("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = $("loginButton"); button.disabled = true; button.textContent = "Signing in…"; hideNotice("loginNotice");
+      try {
+        const result = await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ username: $("loginUsername").value.trim(), password: $("loginPassword").value }) });
+        if (!result.access_token) throw new Error("Login service did not return an access token.");
+        state.token = result.access_token; sessionStorage.setItem("accessToken", state.token);
+        const user = await apiRequest("/auth/me");
+        $("loginPassword").value = ""; showApp(user); toast("Signed in successfully.");
+      } catch (error) { notice(error.message, "error", "loginNotice"); }
+      finally { button.disabled = false; button.innerHTML = 'Sign in <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
     });
-
-    loadCases();
-</script>
-
+    $("togglePassword").addEventListener("click", () => { const input = $("loginPassword"); const reveal = input.type === "password"; input.type = reveal ? "text" : "password"; $("togglePassword").textContent = reveal ? "Hide" : "Show"; });
+    $("logoutButton").addEventListener("click", () => signOut(true));
+    $("refreshButton").addEventListener("click", loadCases);
+    $("searchInput").addEventListener("input", renderCases);
+    $("statusFilter").addEventListener("change", () => setActiveView($("statusFilter").value));
+    document.querySelectorAll(".nav-link").forEach(button => button.addEventListener("click", () => setActiveView(button.dataset.view)));
+    $("themeButton").addEventListener("click", () => saveTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+    $("closeDrawer").addEventListener("click", closeCase);
+    $("reviewOverlay").addEventListener("click", event => { if (event.target === $("reviewOverlay")) closeCase(); });
+    document.addEventListener("keydown", event => { if (event.key === "Escape" && !$("reviewOverlay").hidden) closeCase(); });
+    $("approveButton").addEventListener("click", () => submitDecision("APPROVED"));
+    $("rejectButton").addEventListener("click", () => submitDecision("REJECTED"));
+    restoreSession();
+  </script>
 </body>
 </html>

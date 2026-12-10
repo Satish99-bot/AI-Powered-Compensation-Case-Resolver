@@ -1,4 +1,6 @@
 import requests
+
+from app.database import get_connection
 from app.rag.vector_store import search_policy
 
 OLLAMA_API_URL = "http://localhost:11434/api/chat"
@@ -141,3 +143,141 @@ def explain_commission_case(case_result, policy_context=None):
     """
 
     return ask_llm(prompt)
+
+
+def get_user_by_username(username):
+    """Retrieve an application user by username."""
+
+    query = """
+        SELECT
+            id,
+            username,
+            full_name,
+            password_hash,
+            role,
+            employee_name,
+            is_active
+        FROM app_users
+        WHERE LOWER(username) = LOWER(%s);
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, (username,))
+            record = cursor.fetchone()
+
+    if record is None:
+        return None
+
+    return {
+        "id": record[0],
+        "username": record[1],
+        "full_name": record[2],
+        "password_hash": record[3],
+        "role": record[4],
+        "employee_name": record[5],
+        "is_active": record[6]
+    }
+
+
+def create_app_user(
+    username,
+    full_name,
+    password_hash,
+    role,
+    employee_name=None
+):
+    """Create an employee or reviewer account."""
+
+    role = role.upper()
+
+    if role not in ("EMPLOYEE", "REVIEWER"):
+        raise ValueError("Invalid user role.")
+
+    if role == "EMPLOYEE" and not employee_name:
+        raise ValueError("Employee name is required.")
+
+    if role == "REVIEWER":
+        employee_name = None
+
+    query = """
+        INSERT INTO app_users (
+            username,
+            full_name,
+            password_hash,
+            role,
+            employee_name
+        )
+        VALUES (%s, %s, %s, %s, %s)
+        RETURNING id;
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                query,
+                (
+                    username,
+                    full_name,
+                    password_hash,
+                    role,
+                    employee_name
+                )
+            )
+            result = cursor.fetchone()
+
+    return result[0]
+
+
+def get_employee_review_cases(employee_name):
+    """Retrieve review cases belonging to one employee."""
+
+    query = """
+        SELECT
+            rc.id,
+            rc.commission_record_id,
+            cr.employee_name,
+            cr.commission_month,
+            cr.commission_year,
+            rc.policy_version,
+            rc.expected_commission,
+            rc.recorded_commission,
+            rc.difference,
+            rc.status,
+            rc.reviewer_name,
+            rc.reviewer_comment,
+            rc.created_at,
+            rc.reviewed_at
+        FROM review_cases rc
+        JOIN commission_records cr
+            ON cr.id = rc.commission_record_id
+        WHERE LOWER(cr.employee_name) = LOWER(%s)
+        ORDER BY rc.created_at DESC;
+    """
+
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(query, (employee_name,))
+            rows = cursor.fetchall()
+
+    columns = [
+        "id",
+        "commission_record_id",
+        "employee_name",
+        "commission_month",
+        "commission_year",
+        "policy_version",
+        "expected_commission",
+        "recorded_commission",
+        "difference",
+        "status",
+        "reviewer_name",
+        "reviewer_comment",
+        "created_at",
+        "reviewed_at"
+    ]
+
+    return [
+        dict(zip(columns, row))
+        for row in rows
+    ]

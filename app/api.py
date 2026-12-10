@@ -3,7 +3,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException , Depends
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
@@ -13,13 +14,24 @@ from app.database import (
     test_connection,
     create_review_case,
     get_review_cases,
-    update_review_case
+    update_review_case,
+    get_user_by_username,
+    get_employee_review_cases
 )
+from app.llm import get_employee_review_cases
 from app.policy_engine import load_policy_config
 from app.graph.workflow import run_compensation_workflow
+from app.security import (
+    hash_password,
+    verify_password,
+    create_access_token,
+    verify_access_token
+)
 
 
 DASHBOARD_FILE = Path(__file__).resolve().parent.parent / "dashboard.html"
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 app = FastAPI(
     title="AI-Powered Compensation Case Resolver",
@@ -133,6 +145,30 @@ class ReviewDecisionResponse(BaseModel):
     decision: str
     reviewer_name: str
 
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=50)
+    password: str = Field(min_length=1, max_length=256)
+
+    @field_validator("username")
+    @classmethod
+    def clean_username(cls, value):
+        value = value.strip()
+
+        if not value:
+            raise ValueError("Username cannot be empty.")
+
+        return value
+
+
+class LoginResponse(BaseModel):
+    access_token: str
+    token_type: str
+    expires_in: int
+    username: str
+    full_name: str
+    role: str
+    employee_name: str | None = None
+
 
 # ---------------- ERROR HANDLERS ----------------
 
@@ -166,7 +202,63 @@ async def validation_error_handler(request, exc):
         }
     )
 
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme)
+):
+    if credentials is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Please log in to access this resource.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
 
+    try:
+        payload = verify_access_token(credentials.credentials)
+    except (ValueError, RuntimeError):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    user = get_user_by_username(payload["username"])
+
+    if (
+        user is None
+        or not user["is_active"]
+        or str(user["id"]) != payload["sub"]
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="User account is inactive or unavailable.",
+            headers={"WWW-Authenticate": "Bearer"}
+        )
+
+    return user
+
+
+def require_reviewer(
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user["role"] != "REVIEWER":
+        raise HTTPException(
+            status_code=403,
+            detail="Reviewer permission required."
+        )
+
+    return current_user
+
+
+def require_employee(
+    current_user: dict = Depends(get_current_user)
+):
+    if current_user["role"] != "EMPLOYEE":
+        raise HTTPException(
+            status_code=403,
+            detail="Employee permission required."
+        )
+
+    return current_user
 # ---------------- GENERAL ENDPOINTS ----------------
 
 @app.get("/", tags=["General"])
@@ -228,7 +320,10 @@ def health_check():
     tags=["Commission Resolution"],
     summary="Resolve an employee commission question"
 )
-def resolve_compensation(request: CompensationRequest):
+def resolve_compensation(
+    request: CompensationRequest,
+    current_user: dict = Depends(get_current_user)
+):
 
     question = request.question
 
@@ -239,7 +334,10 @@ def resolve_compensation(request: CompensationRequest):
             identify_year
         )
 
-        employee = identify_employee(question)
+        if current_user["role"] == "EMPLOYEE":
+            employee = current_user["employee_name"]
+        else:
+            employee = identify_employee(question)
         month = identify_month(question)
         year = identify_year(question)
 
@@ -347,7 +445,8 @@ def format_review_case(case):
     summary="List commission review cases"
 )
 def list_review_cases(
-    status: Literal["PENDING", "APPROVED", "REJECTED"] | None = None
+    status: Literal["PENDING", "APPROVED", "REJECTED"] | None = None,
+    current_user: dict = Depends(require_reviewer)
 ):
     try:
         cases = get_review_cases(status)
@@ -376,7 +475,8 @@ def list_review_cases(
 )
 def decide_review_case(
     review_id: int,
-    request: ReviewDecisionRequest
+    request: ReviewDecisionRequest,
+    current_user: dict = Depends(require_reviewer)
 ):
     try:
         updated_id = update_review_case(
@@ -408,4 +508,76 @@ def decide_review_case(
         raise HTTPException(
             status_code=500,
             detail="Could not update the review case."
+        )
+
+@app.post(
+    "/auth/login",
+    response_model=LoginResponse,
+    tags=["Authentication"]
+)
+def login(request: LoginRequest):
+
+    user = get_user_by_username(request.username)
+
+    if (
+        user is None
+        or not user["is_active"]
+        or not verify_password(
+            request.password,
+            user["password_hash"]
+        )
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password."
+        )
+
+    token = create_access_token(user)
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": 3600,
+        "username": user["username"],
+        "full_name": user["full_name"],
+        "role": user["role"],
+        "employee_name": user["employee_name"]
+    }
+
+
+@app.get("/auth/me", tags=["Authentication"])
+def current_account(
+    current_user: dict = Depends(get_current_user)
+):
+    return {
+        "id": current_user["id"],
+        "username": current_user["username"],
+        "full_name": current_user["full_name"],
+        "role": current_user["role"],
+        "employee_name": current_user["employee_name"]
+    }
+
+@app.get(
+    "/my-reviews",
+    response_model=list[ReviewCaseResponse],
+    tags=["Employee"],
+    summary="View my own commission review cases"
+)
+def my_review_cases(
+    current_user: dict = Depends(require_employee)
+):
+    try:
+        cases = get_employee_review_cases(
+            current_user["employee_name"]
+        )
+
+        return [
+            format_review_case(case)
+            for case in cases
+        ]
+
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Could not retrieve your review cases."
         )

@@ -4,6 +4,8 @@ from app.api import app
 
 client = TestClient(app)
 
+reviewer_headers = {"Authorization": "Bearer reviewer-token"}
+
 
 def test_home_endpoint():
     response = client.get("/")
@@ -15,6 +17,7 @@ def test_home_endpoint():
 def test_resolve_unknown_employee():
     response = client.post(
         "/resolve",
+        headers=reviewer_headers,
         json={
             "question": "Why did Unknown get commission in December?"
         }
@@ -28,7 +31,8 @@ def test_resolve_missing_month():
         "/resolve",
         json={
             "question": "Why did Kiran get commission?"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 400
@@ -81,7 +85,8 @@ def test_resolve_kiran(monkeypatch):
         "/resolve",
         json={
             "question": "Why did Kiran get 0 commission in December?"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 200
@@ -91,7 +96,8 @@ def test_resolve_kiran(monkeypatch):
 def test_resolve_short_question():
     response = client.post(
         "/resolve",
-        json={"question": "Hi"}
+        json={"question": "Hi"},
+        headers=reviewer_headers
     )
     assert response.status_code == 422
 
@@ -99,6 +105,7 @@ def test_resolve_short_question():
 def test_resolve_whitespace_question():
     response = client.post(
         "/resolve",
-        json={"question": "     "}
+        json={"question": "     "},
+        headers=reviewer_headers
     )
     assert response.status_code == 422
