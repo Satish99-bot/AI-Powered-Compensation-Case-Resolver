@@ -1,0 +1,812 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Commission Review Dashboard</title>
+
+    <style>
+        :root {
+            font-family: "Segoe UI", Arial, sans-serif;
+            color: #172033;
+            background: #f4f6fa;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 28px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            color: #5265a5;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+        }
+
+        h1 {
+            font-size: 30px;
+            margin: 8px 0;
+        }
+
+        .subtitle {
+            color: #647087;
+            margin: 0;
+        }
+
+        button {
+            border: 0;
+            border-radius: 8px;
+            padding: 11px 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: .6;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: #3457d5;
+            color: white;
+        }
+
+        .secondary {
+            background: #e8edff;
+            color: #2946b3;
+        }
+
+        .approve {
+            background: #16794a;
+            color: white;
+        }
+
+        .reject {
+            background: #bd3434;
+            color: white;
+        }
+
+        .metrics {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .metric, .panel {
+            background: white;
+            border: 1px solid #e4e8f0;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .metric-label {
+            color: #68758c;
+            font-size: 13px;
+        }
+
+        .metric-value {
+            display: block;
+            margin-top: 12px;
+            font-size: 29px;
+            font-weight: 700;
+        }
+
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 11px;
+            border: 1px solid #d5dbea;
+            border-radius: 8px;
+            font: inherit;
+            background: white;
+        }
+
+        .filters input {
+            width: 260px;
+        }
+
+        .filters select {
+            width: 170px;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 950px;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            border-bottom: 1px solid #edf0f5;
+            text-align: left;
+            font-size: 13px;
+        }
+
+        th {
+            color: #647087;
+            background: #fafbfe;
+            font-weight: 600;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 5px 9px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 11px;
+        }
+
+        .PENDING {
+            color: #925b00;
+            background: #fff1ce;
+        }
+
+        .APPROVED {
+            color: #126a40;
+            background: #dff5e9;
+        }
+
+        .REJECTED {
+            color: #a12b2b;
+            background: #ffe5e5;
+        }
+
+        .review-panel {
+            margin-top: 24px;
+        }
+
+        .review-panel[hidden] {
+            display: none;
+        }
+
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(150px, 1fr));
+            gap: 12px;
+            margin: 18px 0;
+        }
+
+        .detail {
+            padding: 13px;
+            background: #f5f7fb;
+            border-radius: 8px;
+        }
+
+        .detail span {
+            display: block;
+            color: #647087;
+            font-size: 12px;
+            margin-bottom: 6px;
+        }
+
+        .detail strong {
+            font-size: 14px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .field {
+            margin-bottom: 15px;
+        }
+
+        .field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 7px;
+        }
+
+        .full {
+            grid-column: 1 / -1;
+        }
+
+        #message {
+            display: none;
+            padding: 12px 15px;
+            border-radius: 8px;
+            margin-bottom: 18px;
+            font-size: 14px;
+        }
+
+        #message.show {
+            display: block;
+        }
+
+        #message.error {
+            background: #ffe9e9;
+            color: #a12b2b;
+        }
+
+        #message.success {
+            background: #e2f6e9;
+            color: #126a40;
+        }
+
+        #message.info {
+            background: #e8efff;
+            color: #2946b3;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 35px;
+            color: #718096;
+        }
+
+        footer {
+            margin-top: 24px;
+            color: #748097;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        @media (max-width: 750px) {
+            body {
+                padding: 14px;
+            }
+
+            .metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .details-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .full {
+                grid-column: auto;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <header>
+        <div>
+            <div class="eyebrow">COMPENSATION OPERATIONS</div>
+            <h1>Commission review dashboard</h1>
+            <p class="subtitle">
+                Review commission discrepancies and record decisions.
+            </p>
+        </div>
+
+        <button class="primary" id="refreshButton">
+            Refresh cases
+        </button>
+    </header>
+
+    <div id="message" role="status"></div>
+
+    <section class="metrics">
+        <div class="metric">
+            <span class="metric-label">Total cases</span>
+            <strong class="metric-value" id="totalCount">0</strong>
+        </div>
+
+        <div class="metric">
+            <span class="metric-label">Pending review</span>
+            <strong class="metric-value" id="pendingCount">0</strong>
+        </div>
+
+        <div class="metric">
+            <span class="metric-label">Approved</span>
+            <strong class="metric-value" id="approvedCount">0</strong>
+        </div>
+
+        <div class="metric">
+            <span class="metric-label">Rejected</span>
+            <strong class="metric-value" id="rejectedCount">0</strong>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="toolbar">
+            <div>
+                <h2 style="margin: 0 0 5px;">Review cases</h2>
+                <span class="subtitle">Commission discrepancy records</span>
+            </div>
+
+            <div class="filters">
+                <input
+                    id="searchInput"
+                    type="search"
+                    placeholder="Search employee or case..."
+                >
+
+                <select id="statusFilter">
+                    <option value="ALL">All statuses</option>
+                    <option value="PENDING">Pending</option>
+                    <option value="APPROVED">Approved</option>
+                    <option value="REJECTED">Rejected</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Case ID</th>
+                        <th>Employee</th>
+                        <th>Period</th>
+                        <th>Expected</th>
+                        <th>Recorded</th>
+                        <th>Difference</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="reviewRows">
+                    <tr>
+                        <td colspan="9" class="empty">
+                            Loading review cases...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel review-panel" id="reviewPanel" hidden>
+        <div class="toolbar">
+            <div>
+                <h2 style="margin: 0 0 5px;">Review commission case</h2>
+                <span class="subtitle" id="selectedCaseTitle"></span>
+            </div>
+
+            <button class="secondary" id="closeReviewButton">
+                Close
+            </button>
+        </div>
+
+        <div class="details-grid">
+            <div class="detail">
+                <span>Employee</span>
+                <strong id="detailEmployee"></strong>
+            </div>
+
+            <div class="detail">
+                <span>Expected commission</span>
+                <strong id="detailExpected"></strong>
+            </div>
+
+            <div class="detail">
+                <span>Recorded commission</span>
+                <strong id="detailRecorded"></strong>
+            </div>
+
+            <div class="detail">
+                <span>Difference</span>
+                <strong id="detailDifference"></strong>
+            </div>
+
+            <div class="detail">
+                <span>Policy version</span>
+                <strong id="detailPolicy"></strong>
+            </div>
+
+            <div class="detail">
+                <span>Commission record ID</span>
+                <strong id="detailRecordId"></strong>
+            </div>
+        </div>
+
+        <form id="decisionForm">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label for="reviewerName">Reviewer name</label>
+                    <input
+                        id="reviewerName"
+                        type="text"
+                        maxlength="100"
+                        required
+                        placeholder="Enter reviewer name"
+                    >
+                </div>
+
+                <div class="field">
+                    <label for="decision">Decision</label>
+                    <select id="decision" required>
+                        <option value="APPROVED">Approve</option>
+                        <option value="REJECTED">Reject</option>
+                    </select>
+                </div>
+
+                <div class="field full">
+                    <label for="reviewerComment">Reviewer comments</label>
+                    <textarea
+                        id="reviewerComment"
+                        rows="4"
+                        maxlength="1000"
+                        placeholder="Explain the review decision..."
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <button type="submit" class="primary" id="submitButton">
+                Submit decision
+            </button>
+        </form>
+    </section>
+
+    <footer>
+        Local demonstration dashboard. Reviewer authentication is not enabled.
+        Decisions update review status; they do not change commission records.
+    </footer>
+
+</div>
+
+<script>
+    let allCases = [];
+    let selectedCase = null;
+
+    const element = (id) => document.getElementById(id);
+
+    function showMessage(message, type = "info") {
+        const box = element("message");
+        box.textContent = message;
+        box.className = `show ${type}`;
+    }
+
+    function hideMessage() {
+        const box = element("message");
+        box.textContent = "";
+        box.className = "";
+    }
+
+    function formatMoney(value) {
+        const amount = Number(value);
+
+        if (!Number.isFinite(amount)) {
+            return String(value);
+        }
+
+        return new Intl.NumberFormat("en-IN", {
+            style: "currency",
+            currency: "INR",
+            minimumFractionDigits: 2
+        }).format(amount);
+    }
+
+    function formatDate(value) {
+        if (!value) return "-";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "-";
+        }
+
+        return date.toLocaleString("en-IN");
+    }
+
+    function createCell(value) {
+        const cell = document.createElement("td");
+        cell.textContent = value ?? "-";
+        return cell;
+    }
+
+    function renderMetrics() {
+        element("totalCount").textContent = allCases.length;
+
+        element("pendingCount").textContent =
+            allCases.filter(item => item.status === "PENDING").length;
+
+        element("approvedCount").textContent =
+            allCases.filter(item => item.status === "APPROVED").length;
+
+        element("rejectedCount").textContent =
+            allCases.filter(item => item.status === "REJECTED").length;
+    }
+
+    function renderCases() {
+        const tbody = element("reviewRows");
+        tbody.replaceChildren();
+
+        const search = element("searchInput").value.toLowerCase().trim();
+        const status = element("statusFilter").value;
+
+        const filtered = allCases.filter(item => {
+            const matchesStatus =
+                status === "ALL" || item.status === status;
+
+            const searchable = [
+                item.id,
+                item.employee_name,
+                item.commission_record_id,
+                item.commission_month,
+                item.commission_year,
+                item.status
+            ].join(" ").toLowerCase();
+
+            return matchesStatus && searchable.includes(search);
+        });
+
+        if (filtered.length === 0) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 9;
+            cell.className = "empty";
+            cell.textContent = "No review cases found.";
+
+            row.appendChild(cell);
+            tbody.appendChild(row);
+            return;
+        }
+
+        filtered.forEach(item => {
+            const row = document.createElement("tr");
+
+            row.appendChild(createCell(`#${item.id}`));
+            row.appendChild(createCell(item.employee_name));
+            row.appendChild(createCell(
+                `${item.commission_month} ${item.commission_year}`
+            ));
+            row.appendChild(createCell(
+                formatMoney(item.expected_commission)
+            ));
+            row.appendChild(createCell(
+                formatMoney(item.recorded_commission)
+            ));
+            row.appendChild(createCell(
+                formatMoney(item.difference)
+            ));
+
+            const statusCell = document.createElement("td");
+            const badge = document.createElement("span");
+
+            badge.className = `status ${item.status}`;
+            badge.textContent = item.status;
+
+            statusCell.appendChild(badge);
+            row.appendChild(statusCell);
+
+            row.appendChild(createCell(formatDate(item.created_at)));
+
+            const actionCell = document.createElement("td");
+
+            if (item.status === "PENDING") {
+                const button = document.createElement("button");
+
+                button.className = "secondary";
+                button.textContent = "Review";
+
+                button.addEventListener("click", () => {
+                    openReviewPanel(item);
+                });
+
+                actionCell.appendChild(button);
+            } else {
+                actionCell.textContent = "Completed";
+            }
+
+            row.appendChild(actionCell);
+            tbody.appendChild(row);
+        });
+    }
+
+    function openReviewPanel(item) {
+        if (item.status !== "PENDING") {
+            showMessage(
+                "Only pending cases can receive a new decision.",
+                "error"
+            );
+            return;
+        }
+
+        selectedCase = item;
+
+        element("selectedCaseTitle").textContent =
+            `Case #${item.id} — ${item.commission_month} ${item.commission_year}`;
+
+        element("detailEmployee").textContent = item.employee_name;
+        element("detailExpected").textContent =
+            formatMoney(item.expected_commission);
+        element("detailRecorded").textContent =
+            formatMoney(item.recorded_commission);
+        element("detailDifference").textContent =
+            formatMoney(item.difference);
+        element("detailPolicy").textContent = item.policy_version;
+        element("detailRecordId").textContent = item.commission_record_id;
+
+        element("reviewPanel").hidden = false;
+        element("reviewPanel").scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+
+        hideMessage();
+    }
+
+    function closeReviewPanel() {
+        selectedCase = null;
+        element("reviewPanel").hidden = true;
+        element("decisionForm").reset();
+    }
+
+    async function loadCases() {
+        const refreshButton = element("refreshButton");
+
+        refreshButton.disabled = true;
+        refreshButton.textContent = "Loading...";
+
+        try {
+            const response = await fetch("/reviews");
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Could not retrieve review cases."
+                );
+            }
+
+            if (!Array.isArray(data)) {
+                throw new Error("Unexpected review API response.");
+            }
+
+            allCases = data;
+
+            if (
+                selectedCase &&
+                !allCases.some(item =>
+                    item.id === selectedCase.id &&
+                    item.status === "PENDING"
+                )
+            ) {
+                closeReviewPanel();
+            }
+
+            renderMetrics();
+            renderCases();
+
+            element("refreshButton").textContent = "Refresh cases";
+        } catch (error) {
+            showMessage(
+                `Could not connect to the API: ${error.message}`,
+                "error"
+            );
+
+            element("refreshButton").textContent = "Retry";
+        } finally {
+            refreshButton.disabled = false;
+        }
+    }
+
+    element("refreshButton").addEventListener("click", loadCases);
+
+    element("searchInput").addEventListener("input", renderCases);
+
+    element("statusFilter").addEventListener("change", renderCases);
+
+    element("closeReviewButton").addEventListener(
+        "click",
+        closeReviewPanel
+    );
+
+    element("decisionForm").addEventListener("submit", async event => {
+        event.preventDefault();
+
+        if (!selectedCase) {
+            showMessage("Please select a pending review case.", "error");
+            return;
+        }
+
+        const reviewerName = element("reviewerName").value.trim();
+
+        if (!reviewerName) {
+            showMessage("Reviewer name is required.", "error");
+            return;
+        }
+
+        const submitButton = element("submitButton");
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
+
+        try {
+            const response = await fetch(
+                `/reviews/${selectedCase.id}/decision`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        decision: element("decision").value,
+                        reviewer_name: reviewerName,
+                        reviewer_comment:
+                            element("reviewerComment").value.trim() || null
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Could not submit the review decision."
+                );
+            }
+
+            const decision = data.decision;
+            const caseId = data.review_case_id;
+
+            closeReviewPanel();
+            await loadCases();
+
+            showMessage(
+                `Case #${caseId} was ${decision.toLowerCase()} successfully.`,
+                "success"
+            );
+
+        } catch (error) {
+            showMessage(error.message, "error");
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit decision";
+        }
+    });
+
+    loadCases();
+</script>
+
+</body>
+</html>

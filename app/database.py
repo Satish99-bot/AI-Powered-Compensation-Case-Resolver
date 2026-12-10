@@ -157,23 +157,41 @@ def create_review_case(
             return existing[0] if existing else None
 
 
+
 def get_review_cases(status=None):
     """
-    Retrieve review cases, optionally filtered by status.
+    Retrieve review cases with employee and commission details.
+    Optionally filter by review status.
     """
 
     query = """
-        SELECT *
-        FROM review_cases
+        SELECT
+            rc.id,
+            rc.commission_record_id,
+            cr.employee_name,
+            cr.commission_month,
+            cr.commission_year,
+            rc.policy_version,
+            rc.expected_commission,
+            rc.recorded_commission,
+            rc.difference,
+            rc.status,
+            rc.reviewer_name,
+            rc.reviewer_comment,
+            rc.created_at,
+            rc.reviewed_at
+        FROM review_cases rc
+        JOIN commission_records cr
+            ON cr.id = rc.commission_record_id
     """
 
     parameters = ()
 
     if status:
-        query += " WHERE status = %s"
+        query += " WHERE rc.status = %s"
         parameters = (status.upper(),)
 
-    query += " ORDER BY created_at DESC"
+    query += " ORDER BY rc.created_at DESC"
 
     with get_connection() as connection:
         with connection.cursor() as cursor:
@@ -183,6 +201,9 @@ def get_review_cases(status=None):
     columns = [
         "id",
         "commission_record_id",
+        "employee_name",
+        "commission_month",
+        "commission_year",
         "policy_version",
         "expected_commission",
         "recorded_commission",

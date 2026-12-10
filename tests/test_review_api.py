@@ -14,6 +14,9 @@ client = TestClient(app)
 SAMPLE_REVIEW = {
     "id": 1,
     "commission_record_id": 2,
+    "employee_name": "Rahul",
+    "commission_month": "December",
+    "commission_year": 2026,
     "policy_version": "2.0",
     "expected_commission": Decimal("12000.00"),
     "recorded_commission": Decimal("10000.00"),
@@ -24,7 +27,6 @@ SAMPLE_REVIEW = {
     "created_at": datetime.now(timezone.utc),
     "reviewed_at": None
 }
-
 
 def test_list_review_cases(monkeypatch):
     monkeypatch.setattr(

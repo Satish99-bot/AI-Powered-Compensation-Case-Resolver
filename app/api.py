@@ -1,10 +1,11 @@
 
 from datetime import datetime
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.database import (
@@ -17,6 +18,8 @@ from app.database import (
 from app.policy_engine import load_policy_config
 from app.graph.workflow import run_compensation_workflow
 
+
+DASHBOARD_FILE = Path(__file__).resolve().parent.parent / "dashboard.html"
 
 app = FastAPI(
     title="AI-Powered Compensation Case Resolver",
@@ -110,6 +113,9 @@ class ErrorResponse(BaseModel):
 class ReviewCaseResponse(BaseModel):
     id: int
     commission_record_id: int
+    employee_name: str
+    commission_month: str
+    commission_year: int
     policy_version: str
     expected_commission: str
     recorded_commission: str
@@ -169,6 +175,19 @@ def home():
         "message": "Compensation Case Resolver API is running",
         "status": "success"
     }
+
+@app.get("/dashboard", include_in_schema=False)
+def reviewer_dashboard():
+    if not DASHBOARD_FILE.is_file():
+        raise HTTPException(
+            status_code=404,
+            detail="Dashboard file not found."
+        )
+
+    return FileResponse(
+        path=str(DASHBOARD_FILE),
+        media_type="text/html"
+    )
 
 
 @app.get("/health", tags=["General"])

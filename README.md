@@ -323,3 +323,24 @@ Example decision request:
 }
 
 Approval records the review decision. It does not automatically change the original commission record.
+
+## Reviewer Dashboard
+
+The project includes a browser-based dashboard for managing commission review cases.
+
+### Dashboard Features
+
+- View total, pending, approved and rejected cases.
+- Search for cases by employee or ID.
+- Filter cases by review status.
+- View expected, recorded and difference amounts.
+- Approve or reject pending cases.
+- Record reviewer names and comments.
+- View the updated review history.
+
+### Run the Dashboard
+
+Start the FastAPI server:
+
+```powershell
+python -m uvicorn app.api:app --reload
