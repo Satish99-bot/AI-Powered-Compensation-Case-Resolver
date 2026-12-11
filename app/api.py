@@ -1,12 +1,32 @@
-
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse
 from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException , Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import (
+    FastAPI,
+    HTTPException,
+    Depends,
+    Request
+)
+
+from fastapi.security import (
+    HTTPBearer,
+    HTTPAuthorizationCredentials
+)
+
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+
+from fastapi.responses import (
+    FileResponse,
+    HTMLResponse,
+    JSONResponse,
+    RedirectResponse
+)
+
+from fastapi.staticfiles import StaticFiles
+
 from pydantic import BaseModel, Field, field_validator
 
 from app.database import (
@@ -18,9 +38,10 @@ from app.database import (
     get_user_by_username,
     get_employee_review_cases
 )
-from app.llm import get_employee_review_cases
+
 from app.policy_engine import load_policy_config
 from app.graph.workflow import run_compensation_workflow
+
 from app.security import (
     hash_password,
     verify_password,
@@ -28,10 +49,15 @@ from app.security import (
     verify_access_token
 )
 
+# ---------------- FILE PATHS ----------------
 
-DASHBOARD_FILE = Path(__file__).resolve().parent.parent / "dashboard.html"
+# ---------------- FILE PATHS ----------------
 
-bearer_scheme = HTTPBearer(auto_error=False)
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+DASHBOARD_FILE = BASE_DIR / "dashboard.html"
+
+STATIC_DIR = BASE_DIR / "static"
 
 app = FastAPI(
     title="AI-Powered Compensation Case Resolver",
@@ -40,9 +66,19 @@ app = FastAPI(
         "It validates commissions, retrieves policies, generates AI "
         "explanations and supports human approval of discrepancies."
     ),
-    version="2.0.0"
+    version="2.0.0",
+    docs_url=None
 )
 
+bearer_scheme = HTTPBearer(auto_error=False)
+
+STATIC_DIR.mkdir(parents=True, exist_ok=True)
+
+app.mount(
+    "/static",
+    StaticFiles(directory=str(STATIC_DIR)),
+    name="static"
+)
 
 # ---------------- REQUEST MODELS ----------------
 
@@ -262,7 +298,10 @@ def require_employee(
 # ---------------- GENERAL ENDPOINTS ----------------
 
 @app.get("/", tags=["General"])
-def home():
+def home(request: Request):
+    if "text/html" in request.headers.get("accept", ""):
+        return RedirectResponse("/docs", status_code=307)
+
     return {
         "message": "Compensation Case Resolver API is running",
         "status": "success"
@@ -581,3 +620,31 @@ def my_review_cases(
             status_code=500,
             detail="Could not retrieve your review cases."
         )
+
+@app.get("/docs", include_in_schema=False)
+def custom_swagger_docs():
+
+    swagger_response = get_swagger_ui_html(
+        openapi_url=app.openapi_url,
+        title=f"{app.title} - Developer Portal",
+        swagger_ui_parameters={
+            "deepLinking": True,
+            "displayRequestDuration": True,
+            "filter": True,
+            "docExpansion": "none",
+            "defaultModelsExpandDepth": 1,
+            "persistAuthorization": True,
+            "tryItOutEnabled": True
+        }
+    )
+
+    html = swagger_response.body.decode("utf-8")
+
+    custom_css = '<link rel="stylesheet" href="/static/docs.css">'
+
+    html = html.replace(
+        "</head>",
+        f"{custom_css}</head>"
+    )
+
+    return HTMLResponse(content=html)
