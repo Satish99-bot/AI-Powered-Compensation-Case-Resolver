@@ -28,14 +28,18 @@ SAMPLE_REVIEW = {
     "reviewed_at": None
 }
 
-def test_list_review_cases(monkeypatch):
+
+def test_list_review_cases(monkeypatch, reviewer_headers):
     monkeypatch.setattr(
         api,
         "get_review_cases",
         lambda status=None: [SAMPLE_REVIEW]
     )
 
-    response = client.get("/reviews?status=PENDING")
+    response = client.get(
+        "/reviews?status=PENDING",
+        headers=reviewer_headers
+    )
 
     assert response.status_code == 200
     assert len(response.json()) == 1
@@ -43,7 +47,7 @@ def test_list_review_cases(monkeypatch):
     assert response.json()[0]["difference"] == "2000.00"
 
 
-def test_approve_review_case(monkeypatch):
+def test_approve_review_case(monkeypatch, reviewer_headers):
     monkeypatch.setattr(
         api,
         "update_review_case",
@@ -57,7 +61,8 @@ def test_approve_review_case(monkeypatch):
             "decision": "APPROVED",
             "reviewer_name": "Test Reviewer",
             "reviewer_comment": "Verified commission discrepancy."
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 200
@@ -65,7 +70,7 @@ def test_approve_review_case(monkeypatch):
     assert response.json()["review_case_id"] == 1
 
 
-def test_reject_review_case(monkeypatch):
+def test_reject_review_case(monkeypatch, reviewer_headers):
     monkeypatch.setattr(
         api,
         "update_review_case",
@@ -79,14 +84,15 @@ def test_reject_review_case(monkeypatch):
             "decision": "REJECTED",
             "reviewer_name": "Test Reviewer",
             "reviewer_comment": "Correction not accepted."
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 200
     assert response.json()["decision"] == "REJECTED"
 
 
-def test_review_case_not_found(monkeypatch):
+def test_review_case_not_found(monkeypatch, reviewer_headers):
     monkeypatch.setattr(
         api,
         "update_review_case",
@@ -98,37 +104,43 @@ def test_review_case_not_found(monkeypatch):
         json={
             "decision": "APPROVED",
             "reviewer_name": "Test Reviewer"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 404
 
 
-def test_invalid_review_decision():
+def test_invalid_review_decision(reviewer_headers):
     response = client.post(
         "/reviews/1/decision",
         json={
             "decision": "WAITING",
             "reviewer_name": "Test Reviewer"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 422
 
 
-def test_empty_reviewer_name():
+def test_empty_reviewer_name(reviewer_headers):
     response = client.post(
         "/reviews/1/decision",
         json={
             "decision": "APPROVED",
             "reviewer_name": "   "
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 422
 
 
-def test_discrepancy_creates_review_case(monkeypatch):
+def test_discrepancy_creates_review_case(
+    monkeypatch,
+    reviewer_headers
+):
     from app import main
 
     record = {
@@ -193,7 +205,8 @@ def test_discrepancy_creates_review_case(monkeypatch):
         "/resolve",
         json={
             "question": "Why did Rahul get commission in December?"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 200

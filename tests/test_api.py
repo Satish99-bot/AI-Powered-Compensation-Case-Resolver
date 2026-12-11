@@ -4,8 +4,6 @@ from app.api import app
 
 client = TestClient(app)
 
-reviewer_headers = {"Authorization": "Bearer reviewer-token"}
-
 
 def test_home_endpoint():
     response = client.get("/")
@@ -14,19 +12,19 @@ def test_home_endpoint():
     assert response.json()["status"] == "success"
 
 
-def test_resolve_unknown_employee():
+def test_resolve_unknown_employee(reviewer_headers):
     response = client.post(
         "/resolve",
-        headers=reviewer_headers,
         json={
             "question": "Why did Unknown get commission in December?"
-        }
+        },
+        headers=reviewer_headers
     )
 
     assert response.status_code == 404
 
 
-def test_resolve_missing_month():
+def test_resolve_missing_month(reviewer_headers):
     response = client.post(
         "/resolve",
         json={
@@ -38,13 +36,14 @@ def test_resolve_missing_month():
     assert response.status_code == 400
 
 
-def test_resolve_kiran(monkeypatch):
+def test_resolve_kiran(monkeypatch, reviewer_headers):
     from app import api
 
     monkeypatch.setattr(
         api,
         "get_commission_record",
         lambda employee, month, year: {
+            "id": 1,
             "employee_name": "Kiran",
             "commission_month": "December",
             "commission_year": 2026,
@@ -93,19 +92,22 @@ def test_resolve_kiran(monkeypatch):
     assert response.json()["employee"] == "Kiran"
     assert response.json()["expected_commission"] == "0"
 
-def test_resolve_short_question():
+
+def test_resolve_short_question(reviewer_headers):
     response = client.post(
         "/resolve",
         json={"question": "Hi"},
         headers=reviewer_headers
     )
+
     assert response.status_code == 422
 
 
-def test_resolve_whitespace_question():
+def test_resolve_whitespace_question(reviewer_headers):
     response = client.post(
         "/resolve",
         json={"question": "     "},
         headers=reviewer_headers
     )
+
     assert response.status_code == 422
