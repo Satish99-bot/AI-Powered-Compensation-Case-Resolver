@@ -25,3 +25,8 @@ Thumbs.db
 
 # Local ChromaDB database
 data/chroma_db/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
